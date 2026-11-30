@@ -2486,16 +2486,27 @@ p,
 }
 
 .grok-mini-btn {
+  height: 30px !important;
   min-height: 30px !important;
   padding: 0 12px !important;
   font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
   border-radius: var(--radius-md) !important;
 }
 
 .grok-file-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   cursor: pointer;
+}
+
+.grok-file-btn span,
+.movie-inline-upload-btn span {
+  display: inline !important;
+  margin-bottom: 0 !important;
+  font-weight: inherit !important;
 }
 
 .grok-footer {
