@@ -291,8 +291,9 @@ export function Sidebar() {
                       <span>Настройки</span>
                     </span>
                   </button>
+                  <div className="user-menu-divider" role="separator" />
                   <button
-                    className="button button-light user-menu-action"
+                    className="button button-light user-menu-action user-menu-action-danger"
                     type="button"
                     role="menuitem"
                     onClick={() => {
