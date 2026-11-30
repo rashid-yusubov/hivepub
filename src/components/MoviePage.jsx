@@ -4,6 +4,7 @@ import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
+import { UserHoverCard } from "./UserHoverCard";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 
 function CastCard({ person }) {
@@ -68,7 +69,6 @@ export function MoviePage() {
     setTmdbSettings,
     selectedMovieId,
     closeMoviePage,
-    openProfilePage,
     setRatingMovieId,
     setEditMovieId,
     setAuthOpen,
@@ -271,13 +271,11 @@ export function MoviePage() {
                     <span>
                       Предложил:{" "}
                       {movie.createdBy ? (
-                        <button
-                          type="button"
-                          className="movie-credit-link"
-                          onClick={() => openProfilePage(movie.createdBy)}
-                        >
-                          {proposerLabel}
-                        </button>
+                        <UserHoverCard userId={movie.createdBy} user={proposerUser} fallbackLabel={proposerLabel}>
+                          <button type="button" className="movie-credit-link">
+                            {proposerLabel}
+                          </button>
+                        </UserHoverCard>
                       ) : (
                         <strong>{proposerLabel}</strong>
                       )}
@@ -365,14 +363,15 @@ export function MoviePage() {
                     const avatarUser = matchedUser || { displayName: label, email: item.userEmail || label };
                     return (
                       <div key={userId} className="movie-rating-chip">
-                        <button
-                          type="button"
-                          className="movie-rating-chip-user movie-rating-chip-link"
-                          onClick={() => openProfilePage(userId)}
-                        >
-                          <UserAvatar user={avatarUser} size="xs" />
-                          <strong>{label}</strong>
-                        </button>
+                        <UserHoverCard userId={userId} user={avatarUser} fallbackLabel={label}>
+                          <button
+                            type="button"
+                            className="movie-rating-chip-user movie-rating-chip-link"
+                          >
+                            <UserAvatar user={avatarUser} size="xs" />
+                            <strong>{label}</strong>
+                          </button>
+                        </UserHoverCard>
                         <span className="movie-rating-chip-right">
                           <span className="movie-rating-chip-score">
                             <Star size={11} fill="currentColor" aria-hidden="true" />

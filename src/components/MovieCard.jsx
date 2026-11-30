@@ -4,6 +4,7 @@ import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAllRatings, getAverageRating, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
+import { UserHoverCard } from "./UserHoverCard";
 
 export function MovieCard({ movie }) {
   const { currentUser, users, tmdbSettings, openMoviePage, setRatingMovieId, setAuthOpen, markMovieWatched } = useApp();
@@ -66,10 +67,12 @@ export function MovieCard({ movie }) {
           {planned && proposerLabel ? (
             <div className="movie-proposer">
               <span className="movie-proposer-label">Предложил:</span>
-              <span className="user-inline">
-                <UserAvatar user={proposerAvatarUser} size="xs" />
-                <span>{proposerLabel}</span>
-              </span>
+              <UserHoverCard userId={movie.createdBy} user={proposerAvatarUser} fallbackLabel={proposerLabel}>
+                <span className="user-inline movie-proposer-link">
+                  <UserAvatar user={proposerAvatarUser} size="xs" />
+                  <span>{proposerLabel}</span>
+                </span>
+              </UserHoverCard>
             </div>
           ) : null}
           <p className="movie-description">{movie.notes || "Описание пока не добавлено."}</p>

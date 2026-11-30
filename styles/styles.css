@@ -919,6 +919,13 @@ select {
   font-size: 2rem;
 }
 
+.user-avatar-lg {
+  width: 48px;
+  height: 48px;
+  flex-basis: 48px;
+  font-size: 1.15rem;
+}
+
 .user-inline,
 .rating-user {
   display: inline-flex;
@@ -4719,4 +4726,126 @@ label span {
   .profile-dist-bars {
     gap: 6px;
   }
+}
+
+/* ── User Hover Popup ──────────────────────────────── */
+.user-hover-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.movie-proposer-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.user-hover-popup {
+  position: fixed;
+  width: 240px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: #1e1e22;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 12px;
+  z-index: 300;
+  pointer-events: none;
+}
+
+.user-hover-popup-above {
+  transform: translate(-50%, -100%);
+  animation: user-hover-in-above 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.user-hover-popup-below {
+  transform: translate(-50%, 0);
+  animation: user-hover-in-below 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes user-hover-in-above {
+  from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)) scale(0.95); }
+  to   { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+}
+
+@keyframes user-hover-in-below {
+  from { opacity: 0; transform: translate(-50%, -6px) scale(0.95); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.user-hover-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.user-hover-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.user-hover-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-hover-role {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.user-hover-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.user-hover-stat {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+}
+
+.user-hover-stat strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.user-hover-stat-avg {
+  color: #ff6b72 !important;
+}
+
+.user-hover-stat span {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+:root[data-theme="light"] .user-hover-popup {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="light"] .user-hover-stats {
+  border-top-color: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="light"] .user-hover-stat-avg {
+  color: #c81e28 !important;
 }
