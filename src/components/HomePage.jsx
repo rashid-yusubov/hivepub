@@ -322,7 +322,6 @@ export function HomePage() {
           <div className="home-section-head">
             <div className="home-section-title-group">
               <h2 className="movie-section-title">Последние просмотренные</h2>
-              <span className="movie-section-count">{recentWatched.length}</span>
             </div>
             <div className="home-section-controls">
               {recentWatched.length > 0 ? (
