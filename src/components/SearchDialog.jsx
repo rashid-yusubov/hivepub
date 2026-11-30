@@ -279,31 +279,27 @@ export function SearchDialog() {
           )}
         </div>
 
+        {(trimmed || recentQueries.length > 0) ? (
         <div className="spotlight-body">
           {!trimmed ? (
             <div className="spotlight-empty-hints">
-              {recentQueries.length ? (
-                <div className="spotlight-group">
-                  <div className="spotlight-group-label">Недавние запросы</div>
-                  {recentQueries.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className="spotlight-row"
-                      onClick={() => {
-                        setQuery(item);
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      <Clock size={15} className="spotlight-row-icon" aria-hidden="true" />
-                      <span className="spotlight-row-title">{item}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <p className="spotlight-hint-text">
-                Ищет по коллекции клуба (просмотренные и планы){currentUser ? ", участникам" : ""} и базе TMDB (фильмы и люди).
-              </p>
+              <div className="spotlight-group">
+                <div className="spotlight-group-label">Недавние запросы</div>
+                {recentQueries.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className="spotlight-row"
+                    onClick={() => {
+                      setQuery(item);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <Clock size={15} className="spotlight-row-icon" aria-hidden="true" />
+                    <span className="spotlight-row-title">{item}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             <>
@@ -454,6 +450,7 @@ export function SearchDialog() {
             </>
           )}
         </div>
+        ) : null}
       </div>
     </div>
   );
