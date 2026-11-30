@@ -53,16 +53,17 @@ export function SearchDialog() {
 
   const inputRef = useRef(null);
 
-  // Global Ctrl+K / Cmd+K shortcut
+  // Global Ctrl+K / Cmd+K shortcut (works on both EN and RU keyboard layouts)
   useEffect(() => {
     const handleGlobalKeyDown = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.code === "KeyK" || event.key.toLowerCase() === "k" || event.key.toLowerCase() === "л")) {
         event.preventDefault();
+        event.stopPropagation();
         setCommandSearchOpen((prev) => !prev);
       }
     };
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+    document.addEventListener("keydown", handleGlobalKeyDown, true);
+    return () => document.removeEventListener("keydown", handleGlobalKeyDown, true);
   }, [setCommandSearchOpen]);
 
   // Focus input & reset state when opened
