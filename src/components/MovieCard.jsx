@@ -67,12 +67,19 @@ export function MovieCard({ movie }) {
           {planned && proposerLabel ? (
             <div className="movie-proposer">
               <span className="movie-proposer-label">Предложил:</span>
-              <UserHoverCard userId={movie.createdBy} user={proposerAvatarUser} fallbackLabel={proposerLabel}>
-                <span className="user-inline movie-proposer-link">
-                  <UserAvatar user={proposerAvatarUser} size="xs" />
-                  <span>{proposerLabel}</span>
+              {currentUser ? (
+                <UserHoverCard userId={movie.createdBy} user={proposerAvatarUser} fallbackLabel={proposerLabel}>
+                  <span className="user-inline movie-proposer-link">
+                    <UserAvatar user={proposerAvatarUser} size="xs" />
+                    <span>{proposerLabel}</span>
+                  </span>
+                </UserHoverCard>
+              ) : (
+                <span className="user-inline">
+                  <UserAvatar user={{ displayName: "Участник клуба" }} size="xs" />
+                  <span>Участник клуба</span>
                 </span>
-              </UserHoverCard>
+              )}
             </div>
           ) : null}
           <p className="movie-description">{movie.notes || "Описание пока не добавлено."}</p>

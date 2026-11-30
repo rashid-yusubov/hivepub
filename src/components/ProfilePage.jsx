@@ -126,18 +126,19 @@ export function ProfilePage() {
     };
   }, [movies, targetUid]);
 
-  if (!profileUser) {
+  if (!currentUser || !profileUser) {
+    const needsAuth = !currentUser;
     return (
       <main className="board profile-board">
         <div className="profile-page-wrap">
           <div className="empty-state movie-not-found">
-            <h3>{selectedProfileId === "me" && !currentUser ? "Войдите в аккаунт" : "Профиль не найден"}</h3>
+            <h3>{needsAuth ? "Войдите в аккаунт" : "Профиль не найден"}</h3>
             <p>
-              {selectedProfileId === "me" && !currentUser
-                ? "Чтобы просматривать свой профиль, войдите в систему."
+              {needsAuth
+                ? "Просмотр профилей участников доступен только после авторизации."
                 : "Возможно, пользователь ещё не загружен или ссылка устарела."}
             </p>
-            {selectedProfileId === "me" && !currentUser ? (
+            {needsAuth ? (
               <button className="button button-primary" type="button" onClick={() => setAuthOpen(true)}>
                 Войти
               </button>

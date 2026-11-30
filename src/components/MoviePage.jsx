@@ -309,14 +309,14 @@ export function MoviePage() {
                   {proposerLabel ? (
                     <span>
                       Предложил:{" "}
-                      {movie.createdBy ? (
+                      {currentUser && movie.createdBy ? (
                         <UserHoverCard userId={movie.createdBy} user={proposerUser} fallbackLabel={proposerLabel}>
                           <button type="button" className="movie-credit-link">
                             {proposerLabel}
                           </button>
                         </UserHoverCard>
                       ) : (
-                        <strong>{proposerLabel}</strong>
+                        <strong>{currentUser ? proposerLabel : "Участник клуба"}</strong>
                       )}
                     </span>
                   ) : null}
@@ -396,14 +396,18 @@ export function MoviePage() {
                 <p className="panel-hint">Оценок пока нет.</p>
               ) : (
                 <div className="movie-ratings-row">
-                  {ratingEntries.map(([userId, item]) => {
-                    const matchedUser = users.find((u) => u.id === userId) || null;
-                    const label = matchedUser ? getUserLabel(matchedUser) : (item.userLabel || item.userEmail || userId);
-                    const avatarUser = matchedUser || { displayName: label, email: item.userEmail || label };
+                  {ratingEntries.map(([userId, item], index) => {
+                    const matchedUser = currentUser ? (users.find((u) => u.id === userId) || null) : null;
+                    const label = currentUser
+                      ? (matchedUser ? getUserLabel(matchedUser) : (item.userLabel || item.userEmail || userId))
+                      : `Участник #${index + 1}`;
+                    const avatarUser = currentUser
+                      ? (matchedUser || { displayName: label, email: item.userEmail || label })
+                      : { displayName: "Участник" };
                     return (
                       <UserHoverCard
                         key={userId}
-                        userId={userId}
+                        userId={currentUser ? userId : ""}
                         user={avatarUser}
                         fallbackLabel={label}
                         className="movie-rating-chip-hover"

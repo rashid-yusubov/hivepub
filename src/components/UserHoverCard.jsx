@@ -5,10 +5,14 @@ import { getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 
 export function UserHoverCard({ userId, user, fallbackLabel = "", className = "", children }) {
-  const { users, movies, openProfilePage } = useApp();
+  const { currentUser, users, movies, openProfilePage } = useApp();
   const [hovered, setHovered] = useState(false);
   const [coords, setCoords] = useState({ left: 0, top: 0, placement: "above" });
   const wrapRef = useRef(null);
+
+  if (!currentUser) {
+    return <>{children}</>;
+  }
 
   const resolvedUser = useMemo(() => {
     const fromStore = userId ? users.find((u) => u.id === userId) : null;

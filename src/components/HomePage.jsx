@@ -245,16 +245,23 @@ export function HomePage() {
                   {proposerLabel ? (
                     <div className="home-slider-proposer">
                       <span>Предложил:</span>
-                      <UserHoverCard
-                        userId={activeMovie.createdBy}
-                        user={proposerUser || { displayName: proposerLabel }}
-                        fallbackLabel={proposerLabel}
-                      >
+                      {currentUser ? (
+                        <UserHoverCard
+                          userId={activeMovie.createdBy}
+                          user={proposerUser || { displayName: proposerLabel }}
+                          fallbackLabel={proposerLabel}
+                        >
+                          <span className="home-slider-proposer-chip">
+                            <UserAvatar user={proposerUser || { displayName: proposerLabel }} size="xs" />
+                            <strong>{proposerLabel}</strong>
+                          </span>
+                        </UserHoverCard>
+                      ) : (
                         <span className="home-slider-proposer-chip">
-                          <UserAvatar user={proposerUser || { displayName: proposerLabel }} size="xs" />
-                          <strong>{proposerLabel}</strong>
+                          <UserAvatar user={{ displayName: "Участник клуба" }} size="xs" />
+                          <strong>Участник клуба</strong>
                         </span>
-                      </UserHoverCard>
+                      )}
                     </div>
                   ) : null}
 
