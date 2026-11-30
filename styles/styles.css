@@ -3969,15 +3969,30 @@ label span {
   gap: 12px;
 }
 
+.movie-rating-chip-hover {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
 .movie-rating-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.03);
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.movie-rating-chip:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.055);
 }
 
 .movie-rating-chip-user {
@@ -4357,6 +4372,11 @@ label span {
 :root[data-theme="light"] .movie-rating-chip,
 :root[data-theme="light"] .movie-cast-card {
   background: #f9fafb;
+}
+
+:root[data-theme="light"] .movie-rating-chip:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  background: rgba(0, 0, 0, 0.04);
 }
 
 :root[data-theme="light"] .movie-hero-avg-card {

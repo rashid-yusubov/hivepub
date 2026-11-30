@@ -362,34 +362,40 @@ export function MoviePage() {
                     const label = matchedUser ? getUserLabel(matchedUser) : (item.userLabel || item.userEmail || userId);
                     const avatarUser = matchedUser || { displayName: label, email: item.userEmail || label };
                     return (
-                      <div key={userId} className="movie-rating-chip">
-                        <UserHoverCard userId={userId} user={avatarUser} fallbackLabel={label}>
-                          <button
-                            type="button"
-                            className="movie-rating-chip-user movie-rating-chip-link"
-                          >
+                      <UserHoverCard
+                        key={userId}
+                        userId={userId}
+                        user={avatarUser}
+                        fallbackLabel={label}
+                        className="movie-rating-chip-hover"
+                      >
+                        <div className="movie-rating-chip">
+                          <span className="movie-rating-chip-user">
                             <UserAvatar user={avatarUser} size="xs" />
                             <strong>{label}</strong>
-                          </button>
-                        </UserHoverCard>
-                        <span className="movie-rating-chip-right">
-                          <span className="movie-rating-chip-score">
-                            <Star size={11} fill="currentColor" aria-hidden="true" />
-                            <span>{Number(item.value || 0).toFixed(1)}</span>
                           </span>
-                          {isAdmin ? (
-                            <button
-                              className="movie-rating-chip-delete"
-                              type="button"
-                              title="Удалить оценку"
-                              aria-label={`Удалить оценку пользователя ${label}`}
-                              onClick={() => void deleteRating(movie.id, userId)}
-                            >
-                              <X size={13} />
-                            </button>
-                          ) : null}
-                        </span>
-                      </div>
+                          <span className="movie-rating-chip-right">
+                            <span className="movie-rating-chip-score">
+                              <Star size={11} fill="currentColor" aria-hidden="true" />
+                              <span>{Number(item.value || 0).toFixed(1)}</span>
+                            </span>
+                            {isAdmin ? (
+                              <button
+                                className="movie-rating-chip-delete"
+                                type="button"
+                                title="Удалить оценку"
+                                aria-label={`Удалить оценку пользователя ${label}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void deleteRating(movie.id, userId);
+                                }}
+                              >
+                                <X size={13} />
+                              </button>
+                            ) : null}
+                          </span>
+                        </div>
+                      </UserHoverCard>
                     );
                   })}
                 </div>

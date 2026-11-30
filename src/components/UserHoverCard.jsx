@@ -4,7 +4,7 @@ import { useApp } from "../context/AppContext";
 import { getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 
-export function UserHoverCard({ userId, user, fallbackLabel = "", children }) {
+export function UserHoverCard({ userId, user, fallbackLabel = "", className = "", children }) {
   const { users, movies, openProfilePage } = useApp();
   const [hovered, setHovered] = useState(false);
   const [coords, setCoords] = useState({ left: 0, top: 0, placement: "above" });
@@ -67,7 +67,7 @@ export function UserHoverCard({ userId, user, fallbackLabel = "", children }) {
   return (
     <span
       ref={wrapRef}
-      className="user-hover-wrap"
+      className={`user-hover-wrap${className ? ` ${className}` : ""}`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setHovered(false)}
       onClick={(e) => {
