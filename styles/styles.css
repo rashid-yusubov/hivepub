@@ -745,8 +745,8 @@ body,
 }
 
 .user-badge-button::after {
-  content: "в–ѕ";
-  margin-left: 2px;
+  content: "\25BE";
+  margin-left: auto;
   font-size: 0.8rem;
   color: var(--muted);
 }
