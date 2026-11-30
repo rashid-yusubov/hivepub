@@ -167,10 +167,10 @@ export function getAverageRating(movie) {
 
 export function clampRating(value) {
   const number = Number(value);
-  if (Number.isNaN(number)) {
+  if (Number.isNaN(number) || number <= 0) {
     return 0;
   }
-  const normalized = Math.min(10, Math.max(1, number));
+  const normalized = Math.min(10, Math.max(0.5, number));
   return Number.isInteger(normalized * 2) ? normalized : 0;
 }
 
