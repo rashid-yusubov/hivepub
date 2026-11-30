@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAllRatings, getAverageRating, getUserLabel } from "../lib/utils";
@@ -7,7 +7,7 @@ import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
 export function MovieCard({ movie }) {
-  const { currentUser, users, tmdbSettings, openMoviePage, setRatingMovieId, setAuthOpen, markMovieWatched } = useApp();
+  const { currentUser, users, tmdbSettings, openMoviePage, setRatingMovieId, setAuthOpen } = useApp();
   const [posterFailed, setPosterFailed] = useState(false);
 
   const planned = movie.status === "planned";
@@ -87,26 +87,7 @@ export function MovieCard({ movie }) {
 
         <div className="movie-side">
           {planned ? (
-            <>
-              <div className="planned-pill">По плану</div>
-              {currentUser ? (
-                <div className="rate-user-actions">
-                  <button
-                    className="button button-secondary mark-watched-button"
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void markMovieWatched(movie.id);
-                    }}
-                  >
-                    <span className="button-content">
-                      <Check size={15} className="button-icon" aria-hidden="true" />
-                      <span>Посмотрели</span>
-                    </span>
-                  </button>
-                </div>
-              ) : null}
-            </>
+            <div className="planned-pill">По плану</div>
           ) : (
             <>
               <div className="score-pill">{average.toFixed(1)}</div>
