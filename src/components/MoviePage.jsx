@@ -1,10 +1,62 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, Star, Trash2, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
+
+function CastCard({ person }) {
+  const [hovered, setHovered] = useState(false);
+  const [popupPos, setPopupPos] = useState("above"); // "above" | "below"
+  const cardRef = useRef(null);
+
+  function handleMouseEnter() {
+    if (cardRef.current) {
+      const rect = cardRef.current.getBoundingClientRect();
+      // show below if not enough space above (200px popup height)
+      setPopupPos(rect.top < 220 ? "below" : "above");
+    }
+    setHovered(true);
+  }
+
+  return (
+    <div
+      ref={cardRef}
+      className={`movie-cast-card${hovered ? " cast-card-hovered" : ""}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div className="movie-cast-photo">
+        {person.profile ? (
+          <img src={person.profile} alt={person.name} loading="lazy" />
+        ) : (
+          <span>{person.name.slice(0, 1).toUpperCase()}</span>
+        )}
+      </div>
+      <div className="movie-cast-meta">
+        <strong>{person.name}</strong>
+        {person.role ? <span>{person.role}</span> : null}
+      </div>
+
+      {hovered && (
+        <div className={`cast-popup cast-popup-${popupPos}`}>
+          <div className="cast-popup-photo">
+            {person.profile ? (
+              <img src={person.profile} alt={person.name} />
+            ) : (
+              <span>{person.name.slice(0, 1).toUpperCase()}</span>
+            )}
+          </div>
+          <div className="cast-popup-info">
+            <strong className="cast-popup-name">{person.name}</strong>
+            {person.role ? <span className="cast-popup-role">{person.role}</span> : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function MoviePage() {
   const {
@@ -100,6 +152,23 @@ export function MoviePage() {
     runtimeLabel || null
   ].filter(Boolean);
 
+  const directorCards = extras?.directors?.length
+    ? extras.directors.map((d) => ({ ...d, role: "Режиссёр" }))
+    : (movie.director
+        ? movie.director
+            .split(",")
+            .map((name) => name.trim())
+            .filter(Boolean)
+            .map((name) => ({ id: `dir-${name}`, name, profile: "", role: "Режиссёр" }))
+        : []);
+
+  const castCards = (extras?.cast || []).map((actor) => ({
+    id: actor.id || actor.name,
+    name: actor.name,
+    profile: actor.profile,
+    role: actor.character || ""
+  }));
+
   return (
     <main className="board movie-board">
       <article className="movie-page">
@@ -192,11 +261,6 @@ export function MoviePage() {
                 </div>
 
                 <div className="movie-hero-credits">
-                  {movie.director ? (
-                    <span>
-                      Режиссёр: <strong>{movie.director}</strong>
-                    </span>
-                  ) : null}
                   {!planned && movie.watchedOn ? (
                     <span>
                       Просмотрено: <strong>{formatDate(movie.watchedOn)}</strong>
@@ -243,27 +307,31 @@ export function MoviePage() {
         </div>
 
         <div className="movie-page-wrap movie-page-sections">
-          {extras?.cast?.length ? (
+          {directorCards.length ? (
+            <section className="movie-clean-section">
+              <div className="movie-section-head">
+                <h2 className="movie-section-title">{directorCards.length > 1 ? "Режиссёры" : "Режиссёр"}</h2>
+                {directorCards.length > 1 ? (
+                  <span className="movie-section-count">{directorCards.length}</span>
+                ) : null}
+              </div>
+              <div className="movie-cast-grid">
+                {directorCards.map((director) => (
+                  <CastCard key={director.id} person={director} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {castCards.length ? (
             <section className="movie-clean-section">
               <div className="movie-section-head">
                 <h2 className="movie-section-title">В ролях</h2>
-                <span className="movie-section-count">{extras.cast.length}</span>
+                <span className="movie-section-count">{castCards.length}</span>
               </div>
               <div className="movie-cast-grid">
-                {extras.cast.map((actor) => (
-                  <div key={actor.id || actor.name} className="movie-cast-card">
-                    <div className="movie-cast-photo">
-                      {actor.profile ? (
-                        <img src={actor.profile} alt={actor.name} loading="lazy" />
-                      ) : (
-                        <span>{actor.name.slice(0, 1).toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div className="movie-cast-meta">
-                      <strong>{actor.name}</strong>
-                      {actor.character ? <span>{actor.character}</span> : null}
-                    </div>
-                  </div>
+                {castCards.map((actor) => (
+                  <CastCard key={actor.id} person={actor} />
                 ))}
               </div>
             </section>
