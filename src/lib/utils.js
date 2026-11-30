@@ -1,19 +1,3 @@
-export function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-export function createEmptyState(title, text) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "empty-state";
-  wrapper.innerHTML = `<h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p>`;
-  return wrapper;
-}
-
 export function compareValues(left, right) {
   return String(right).localeCompare(String(left), "ru", { numeric: true });
 }
@@ -87,7 +71,7 @@ export function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(new Error("Не удалось прочитать файл постера."));
+    reader.onerror = () => reject(new Error("Не удалось прочитать файл изображения."));
     reader.readAsDataURL(file);
   });
 }
@@ -134,7 +118,7 @@ export function getReadableError(error) {
   const message = error instanceof Error ? error.message : String(error || "");
 
   if (message.includes("Missing or insufficient permissions")) {
-    return "Firebase пустил во вход, но Firestore rules пока блокируют доступ. Откройте правила Firestore и вставьте правила из файла firestore.rules.";
+    return "Firebase пустил во вход, но Firestore rules пока блокируют доступ.";
   }
 
   if (message.includes("auth/invalid-credential") || message.includes("auth/invalid-login-credentials")) {
@@ -158,4 +142,34 @@ export function getReadableError(error) {
   }
 
   return message || "Произошла ошибка.";
+}
+
+export function getUserLabel(user) {
+  return user?.displayName?.trim() || user?.email || "Пользователь";
+}
+
+export function getUserInitial(user) {
+  const source = user?.displayName?.trim() || user?.email || "?";
+  return source.charAt(0).toUpperCase() || "?";
+}
+
+export function getAllRatings(movie) {
+  return Object.values(movie?.ratings || {}).map(Number).filter((value) => !Number.isNaN(value));
+}
+
+export function getAverageRating(movie) {
+  const values = getAllRatings(movie);
+  if (!values.length) {
+    return 0;
+  }
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+export function clampRating(value) {
+  const number = Number(value);
+  if (Number.isNaN(number)) {
+    return 0;
+  }
+  const normalized = Math.min(10, Math.max(1, number));
+  return Number.isInteger(normalized * 2) ? normalized : 0;
 }

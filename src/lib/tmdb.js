@@ -1,0 +1,309 @@
+export const TMDB_API_BASE = "https://api.themoviedb.org/3";
+export const TMDB_IMAGE_ROOT = "https://image.tmdb.org/t/p";
+const RECENT_LOOKUPS_KEY = "pidr-recent-lookups-v1";
+
+function looksLikeTmdbReadAccessToken(token) {
+  return typeof token === "string" && token.startsWith("eyJ") && token.includes(".");
+}
+
+export function normalizeTmdbProxyHost(rawHost) {
+  const value = String(rawHost || "").trim();
+  if (!value) {
+    return "";
+  }
+
+  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+
+  try {
+    const normalized = new URL(withProtocol);
+    normalized.hash = "";
+    normalized.search = "";
+    normalized.pathname = normalized.pathname.replace(/\/+$/, "");
+    return normalized.toString().replace(/\/$/, "");
+  } catch {
+    return "";
+  }
+}
+
+function buildTmdbProxyUrl(url, proxyHost) {
+  const proxyBase = normalizeTmdbProxyHost(proxyHost);
+  if (!proxyBase) {
+    return null;
+  }
+
+  const proxyUrl = new URL(proxyBase);
+  const requestUrl = new URL(url.toString());
+  const basePath = proxyUrl.pathname.replace(/\/+$/, "");
+  const requestPath = requestUrl.pathname.startsWith("/") ? requestUrl.pathname : `/${requestUrl.pathname}`;
+
+  proxyUrl.pathname = `${basePath}${requestPath}`;
+  proxyUrl.search = requestUrl.search;
+  return proxyUrl;
+}
+
+export function getTmdbImageUrl(path, settings, sizeOverride = "") {
+  const posterSize = sizeOverride || settings?.tmdbPosterSize || "w500";
+  const imageUrl = new URL(`${TMDB_IMAGE_ROOT}/${posterSize}${path}`);
+  const hasProxy = Boolean(normalizeTmdbProxyHost(settings?.tmdbProxyHost));
+  const shouldUseProxy = hasProxy && (settings?.tmdbUseProxy || settings?.tmdbAutoProxy || settings?.tmdbLastProxyUsed);
+
+  if (shouldUseProxy) {
+    const proxiedUrl = buildTmdbProxyUrl(imageUrl, settings.tmdbProxyHost);
+    if (proxiedUrl) {
+      return proxiedUrl.toString();
+    }
+  }
+
+  return imageUrl.toString();
+}
+
+export function resolveTmdbPosterUrl(rawUrl, settings) {
+  const value = String(rawUrl || "").trim();
+  if (!value) {
+    return "";
+  }
+
+  try {
+    const url = new URL(value);
+    const isTmdbImage = /(^|\.)image\.tmdb\.org$/i.test(url.hostname);
+    if (!isTmdbImage) {
+      return value;
+    }
+
+    const hasProxy = Boolean(normalizeTmdbProxyHost(settings?.tmdbProxyHost));
+    const shouldUseProxy = hasProxy && (settings?.tmdbUseProxy || settings?.tmdbAutoProxy || settings?.tmdbLastProxyUsed);
+    if (!shouldUseProxy) {
+      return value;
+    }
+
+    const proxiedUrl = buildTmdbProxyUrl(url, settings.tmdbProxyHost);
+    return proxiedUrl ? proxiedUrl.toString() : value;
+  } catch {
+    return value;
+  }
+}
+
+async function fetchTmdbJson(url, settings, onProxyUsed) {
+  const hasProxy = Boolean(normalizeTmdbProxyHost(settings.tmdbProxyHost));
+  if (settings.tmdbUseProxy && !hasProxy) {
+    throw new Error("Включено проксирование TMDB, но не указан API / прокси домен.");
+  }
+
+  const buildRequest = (useProxy) => {
+    const requestUrl = new URL(url.toString());
+    const headers = { Accept: "application/json" };
+
+    if (looksLikeTmdbReadAccessToken(settings.tmdbToken)) {
+      headers.Authorization = `Bearer ${settings.tmdbToken}`;
+    } else {
+      requestUrl.searchParams.set("api_key", settings.tmdbToken);
+    }
+
+    if (!useProxy) {
+      return { requestUrl, headers, usedProxy: false };
+    }
+
+    const proxiedUrl = buildTmdbProxyUrl(requestUrl, settings.tmdbProxyHost);
+    if (!proxiedUrl) {
+      throw new Error("Для проксирования TMDB укажите API / прокси домен в настройках.");
+    }
+
+    return { requestUrl: proxiedUrl, headers, usedProxy: true };
+  };
+
+  const forceProxy = settings.tmdbUseProxy && hasProxy;
+  const canAutoProxy = !forceProxy && settings.tmdbAutoProxy && hasProxy;
+  let request = buildRequest(forceProxy);
+  let response;
+
+  try {
+    response = await fetch(request.requestUrl, { headers: request.headers });
+    onProxyUsed?.(request.usedProxy);
+  } catch {
+    if (canAutoProxy) {
+      try {
+        request = buildRequest(true);
+        response = await fetch(request.requestUrl, { headers: request.headers });
+        onProxyUsed?.(request.usedProxy);
+      } catch {
+        throw new Error("Не удалось подключиться к TMDB ни напрямую, ни через прокси.");
+      }
+    } else {
+      throw new Error("Не удалось подключиться к TMDB. Проверьте интернет и настройки TMDB.");
+    }
+  }
+
+  if (!response.ok && canAutoProxy && !request.usedProxy && response.status !== 401 && response.status !== 404) {
+    try {
+      request = buildRequest(true);
+      response = await fetch(request.requestUrl, { headers: request.headers });
+      onProxyUsed?.(request.usedProxy);
+    } catch {
+      // keep previous response
+    }
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("TMDB отклонил токен. Проверьте ключ в настройках.");
+    }
+    if (response.status === 404) {
+      throw new Error("TMDB endpoint не найден. Проверьте настройки TMDB.");
+    }
+    throw new Error("TMDB сейчас недоступен. Попробуйте ещё раз.");
+  }
+
+  return response.json();
+}
+
+export async function searchTmdbMovies(query, settings, onProxyUsed) {
+  const url = new URL(`${TMDB_API_BASE}/search/movie`);
+  url.searchParams.set("query", query);
+  url.searchParams.set("language", settings.tmdbLanguage || "ru-RU");
+  url.searchParams.set("include_adult", "false");
+  url.searchParams.set("page", "1");
+
+  const data = await fetchTmdbJson(url, settings, onProxyUsed);
+  const results = Array.isArray(data.results) ? data.results : [];
+
+  return results
+    .filter((movie) => movie && movie.id)
+    .map((movie) => ({
+      id: movie.id,
+      title: movie.title || movie.original_title || "Без названия",
+      year: movie.release_date ? movie.release_date.slice(0, 4) : "",
+      overview: movie.overview || "",
+      poster: movie.poster_path ? getTmdbImageUrl(movie.poster_path, settings) : "",
+      rating: Number(movie.vote_average || 0)
+    }));
+}
+
+export async function fetchTmdbMovieDetails(movieId, settings, onProxyUsed) {
+  const url = new URL(`${TMDB_API_BASE}/movie/${movieId}`);
+  url.searchParams.set("language", settings.tmdbLanguage || "ru-RU");
+  url.searchParams.set("append_to_response", "credits");
+
+  const movie = await fetchTmdbJson(url, settings, onProxyUsed);
+
+  let genres = Array.isArray(movie.genres)
+    ? movie.genres.map((genre) => genre?.name).filter(Boolean)
+    : [];
+
+  if (!genres.length && Array.isArray(movie.genre_ids) && movie.genre_ids.length) {
+    const genreUrl = new URL(`${TMDB_API_BASE}/genre/movie/list`);
+    genreUrl.searchParams.set("language", settings.tmdbLanguage || "ru-RU");
+    const genreData = await fetchTmdbJson(genreUrl, settings, onProxyUsed);
+    const genreMap = new Map(
+      (Array.isArray(genreData.genres) ? genreData.genres : [])
+        .filter((g) => g && g.id && g.name)
+        .map((g) => [g.id, g.name])
+    );
+    genres = movie.genre_ids.map((id) => genreMap.get(id)).filter(Boolean);
+  }
+
+  const directors = Array.isArray(movie.credits?.crew)
+    ? movie.credits.crew
+      .filter((person) => person?.job === "Director" && person?.name)
+      .map((person) => person.name)
+    : [];
+
+  const title = movie.title || movie.original_title || "";
+  const originalTitle = movie.original_title && movie.original_title !== title
+    ? movie.original_title
+    : "";
+
+  return {
+    tmdbId: String(movie.id || movieId || ""),
+    title,
+    originalTitle,
+    year: movie.release_date ? movie.release_date.slice(0, 4) : "",
+    runtime: movie.runtime ? String(movie.runtime) : "",
+    director: [...new Set(directors)].join(", "),
+    notes: movie.overview || "",
+    poster: movie.poster_path ? getTmdbImageUrl(movie.poster_path, settings) : "",
+    genre: genres.join(", ")
+  };
+}
+
+function pickYouTubeTrailer(videos) {
+  const list = Array.isArray(videos) ? videos : [];
+  const yt = list.filter((v) => v?.site === "YouTube" && v?.key);
+  if (!yt.length) return null;
+  const preferred =
+    yt.find((v) => v.type === "Trailer" && v.official) ||
+    yt.find((v) => v.type === "Trailer") ||
+    yt.find((v) => v.type === "Teaser") ||
+    yt[0];
+  return preferred ? { key: preferred.key, name: preferred.name || "Трейлер" } : null;
+}
+
+export async function fetchTmdbMoviePageExtras(movieId, settings, onProxyUsed) {
+  if (!movieId || !settings?.tmdbToken) return null;
+  const lang = settings.tmdbLanguage || "ru-RU";
+  const url = new URL(`${TMDB_API_BASE}/movie/${movieId}`);
+  url.searchParams.set("language", lang);
+  url.searchParams.set("append_to_response", "credits,videos");
+  url.searchParams.set("include_video_language", `${lang.split("-")[0]},en,null`);
+
+  const movie = await fetchTmdbJson(url, settings, onProxyUsed);
+
+  const cast = Array.isArray(movie.credits?.cast)
+    ? movie.credits.cast
+        .filter((person) => person && person.name)
+        .slice(0, 12)
+        .map((person) => ({
+          id: person.id,
+          name: person.name,
+          character: person.character || "",
+          profile: person.profile_path ? getTmdbImageUrl(person.profile_path, settings, "w185") : ""
+        }))
+    : [];
+
+  const trailer = pickYouTubeTrailer(movie.videos?.results);
+
+  return {
+    backdrop: movie.backdrop_path ? getTmdbImageUrl(movie.backdrop_path, settings, "w1280") : "",
+    tagline: movie.tagline || "",
+    voteAverage: Number(movie.vote_average || 0),
+    cast,
+    trailer
+  };
+}
+
+export function getRecentLookupQueries() {
+  try {
+    const raw = localStorage.getItem(RECENT_LOOKUPS_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed.filter(Boolean).slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRecentLookupQuery(query) {
+  const normalizedQuery = String(query || "").trim();
+  if (!normalizedQuery) {
+    return [];
+  }
+
+  const nextQueries = [
+    normalizedQuery,
+    ...getRecentLookupQueries().filter((item) => item.toLocaleLowerCase("ru") !== normalizedQuery.toLocaleLowerCase("ru"))
+  ].slice(0, 5);
+
+  try {
+    localStorage.setItem(RECENT_LOOKUPS_KEY, JSON.stringify(nextQueries));
+  } catch {
+    // ignore
+  }
+  return nextQueries;
+}
+
+export function clearRecentLookupQueries() {
+  try {
+    localStorage.removeItem(RECENT_LOOKUPS_KEY);
+  } catch {
+    // ignore
+  }
+  return [];
+}

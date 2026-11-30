@@ -1,4 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { initializeApp } from "firebase/app";
 import {
   getAuth,
   onAuthStateChanged,
@@ -6,7 +6,7 @@ import {
   signOut,
   updateEmail,
   updateProfile
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+} from "firebase/auth";
 import {
   addDoc,
   collection,
@@ -15,12 +15,12 @@ import {
   getDoc,
   getDocs,
   getFirestore,
+  onSnapshot,
   serverTimestamp,
   setDoc,
   updateDoc,
-  writeBatch,
-  onSnapshot
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+  writeBatch
+} from "firebase/firestore";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyA9QsbH3RGj352hHZYIyHq69BPHejB-EiU",
@@ -37,6 +37,7 @@ const firebaseApp = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(firebaseApp);
 export const db = getFirestore(firebaseApp);
 export const ADMIN_EMAIL = "rashid221097@gmail.com";
+export const SETTINGS_DOC_PATH = ["settings", "integrations"];
 
 export {
   addDoc,
@@ -46,6 +47,7 @@ export {
   getDoc,
   getDocs,
   onAuthStateChanged,
+  onSnapshot,
   serverTimestamp,
   setDoc,
   signInWithEmailAndPassword,
@@ -53,6 +55,5 @@ export {
   updateDoc,
   updateEmail,
   updateProfile,
-  writeBatch,
-  onSnapshot
+  writeBatch
 };
