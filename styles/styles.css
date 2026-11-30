@@ -684,6 +684,16 @@ body,
   gap: var(--space-1);
 }
 
+.brand-bar-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
 .brand-mark {
   display: inline-flex;
   align-items: center;

@@ -92,10 +92,15 @@ export function Sidebar() {
         >
           <Menu size={20} />
         </button>
-        <div className="brand-bar">
+        <button
+          className="brand-bar brand-bar-btn"
+          type="button"
+          title="На главную"
+          onClick={() => handleTabSelect("home")}
+        >
           <img src="./assets/images/logo.svg" alt="" height="32" />
           <span className="brand-name">ИДР</span>
-        </div>
+        </button>
       </header>
 
       <aside
@@ -105,10 +110,15 @@ export function Sidebar() {
       >
         <div className="sidebar-top">
           <div className="sidebar-header">
-            <div className="brand-bar sidebar-brand">
+            <button
+              className="brand-bar brand-bar-btn sidebar-brand"
+              type="button"
+              title="На главную"
+              onClick={() => handleTabSelect("home")}
+            >
               <img src="./assets/images/logo.svg" alt="" height="34" />
               <span className="brand-name">ИДР</span>
-            </div>
+            </button>
             <button
               id="sidebar-toggle"
               className="sidebar-toggle"
