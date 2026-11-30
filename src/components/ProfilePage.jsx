@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, Calendar, Film, Pencil, Sparkles, Star } from "lucide-react";
+import { Calendar, Film, Pencil, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatAccountCreationDate, formatDate, getAverageRating, getUserLabel } from "../lib/utils";
@@ -130,10 +130,6 @@ export function ProfilePage() {
     return (
       <main className="board profile-board">
         <div className="profile-page-wrap">
-          <button className="movie-back-pill" type="button" onClick={closeProfilePage}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Назад к списку</span>
-          </button>
           <div className="empty-state movie-not-found">
             <h3>{selectedProfileId === "me" && !currentUser ? "Войдите в аккаунт" : "Профиль не найден"}</h3>
             <p>
@@ -166,23 +162,6 @@ export function ProfilePage() {
   return (
     <main className="board profile-board">
       <div className="profile-page-wrap">
-        <div className="profile-topbar">
-          <button className="movie-back-pill" type="button" onClick={closeProfilePage}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Назад к списку</span>
-          </button>
-          {isOwnProfile ? (
-            <button
-              className="movie-action-pill"
-              type="button"
-              onClick={() => setSettingsState({ open: true, section: "account" })}
-            >
-              <Pencil size={14} aria-hidden="true" />
-              <span>Редактировать профиль</span>
-            </button>
-          ) : null}
-        </div>
-
         <section className="profile-hero">
           <UserAvatar user={profileUser} size="xl" className="profile-hero-avatar" />
           <div className="profile-hero-info">
@@ -198,6 +177,16 @@ export function ProfilePage() {
               </div>
             ) : null}
           </div>
+          {isOwnProfile ? (
+            <button
+              className="movie-action-pill profile-edit-btn"
+              type="button"
+              onClick={() => setSettingsState({ open: true, section: "account" })}
+            >
+              <Pencil size={14} aria-hidden="true" />
+              <span>Редактировать профиль</span>
+            </button>
+          ) : null}
         </section>
 
         <section className="profile-stats-grid" aria-label="Статистика профиля">

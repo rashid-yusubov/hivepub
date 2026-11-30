@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Calendar, ExternalLink, Film, MapPin, Star, User } from "lucide-react";
+import { Calendar, Film, MapPin, Star, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbPersonPageData, resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatDate, getAverageRating } from "../lib/utils";
@@ -174,12 +174,6 @@ export function PersonPage() {
     return (
       <main className="board profile-board">
         <div className="profile-page-wrap">
-          <div className="profile-topbar">
-            <button className="movie-back-pill" type="button" onClick={closePersonPage}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Назад к списку</span>
-            </button>
-          </div>
           <div className="empty-state movie-not-found">
             <h3>Загрузка профиля...</h3>
             <p>Получаем фильмографию и данные из TMDB.</p>
@@ -193,12 +187,6 @@ export function PersonPage() {
     return (
       <main className="board profile-board">
         <div className="profile-page-wrap">
-          <div className="profile-topbar">
-            <button className="movie-back-pill" type="button" onClick={closePersonPage}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Назад к списку</span>
-            </button>
-          </div>
           <div className="empty-state movie-not-found">
             <h3>Не удалось открыть страницу</h3>
             <p>{error || "Персона не найдена."}</p>
@@ -222,22 +210,6 @@ export function PersonPage() {
   return (
     <main className="board profile-board">
       <div className="profile-page-wrap">
-        <div className="profile-topbar">
-          <button className="movie-back-pill" type="button" onClick={closePersonPage}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Назад к списку</span>
-          </button>
-          <a
-            className="movie-action-pill"
-            href={`https://www.themoviedb.org/person/${encodeURIComponent(person.id)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span>TMDB</span>
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        </div>
-
         <section className="person-hero">
           <div className={`poster-slot person-hero-photo${!person.profile ? " poster-placeholder" : ""}`}>
             {person.profile ? (

@@ -4448,10 +4448,15 @@ label span {
 }
 
 .profile-page-wrap {
-  width: min(1160px, 100%);
-  margin: 0 auto;
+  width: 100%;
   display: grid;
   gap: 28px;
+}
+
+.profile-edit-btn {
+  margin-left: auto;
+  align-self: flex-start;
+  flex-shrink: 0;
 }
 
 .profile-topbar {
@@ -4743,6 +4748,11 @@ label span {
     justify-content: center;
   }
 
+  .profile-edit-btn {
+    margin-left: 0;
+    align-self: center;
+  }
+
   .profile-dist-bars {
     gap: 6px;
   }
@@ -4918,7 +4928,6 @@ label span {
   font-size: 0.92rem;
   line-height: 1.6;
   color: var(--muted-strong);
-  max-width: 72ch;
 }
 
 .person-club-tag {
