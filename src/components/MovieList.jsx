@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, SlidersHorizontal } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { compareValues, getAverageRating, getUserLabel } from "../lib/utils";
@@ -38,8 +38,12 @@ export function MovieList() {
   } = useApp();
 
   const boardRef = useRef(null);
+  const [proposerFilter, setProposerFilter] = useState("all");
 
   const isPlannedTab = activeTab === "planned";
+  const effectiveSortBy = isPlannedTab && (filterState.sortBy === "watched" || filterState.sortBy === "rating")
+    ? "added"
+    : filterState.sortBy;
 
   const filteredMovies = useMemo(() => {
     const tabMovies = movies.filter((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"));
@@ -50,6 +54,9 @@ export function MovieList() {
 
     return tabMovies
       .filter((movie) => {
+        if (isPlannedTab && currentUser && proposerFilter !== "all" && movie.createdBy !== proposerFilter) {
+          return false;
+        }
         if (!search) return true;
         const proposerUser = movie.createdBy ? users.find((u) => u.id === movie.createdBy) : null;
         const proposerLabel = proposerUser ? getUserLabel(proposerUser) : movie.createdByLabel;
@@ -76,18 +83,26 @@ export function MovieList() {
         return filterState.genres.some((g) => movieGenres.includes(g));
       })
       .sort((a, b) => {
-        if (filterState.sortBy === "rating") {
+        if (effectiveSortBy === "rating") {
           return (getAverageRating(b) - getAverageRating(a)) * direction;
         }
-        if (filterState.sortBy === "title") {
+        if (effectiveSortBy === "title") {
           return a.title.localeCompare(b.title, "ru") * direction;
         }
-        if (filterState.sortBy === "released") {
+        if (effectiveSortBy === "released") {
           return compareValues(a.year || "", b.year || "") * direction;
+        }
+        if (effectiveSortBy === "runtime") {
+          return (Number(b.runtime || 0) - Number(a.runtime || 0)) * direction;
+        }
+        if (effectiveSortBy === "added") {
+          const aTime = a.createdAt?.seconds || Number(a.createdAt || 0) || 0;
+          const bTime = b.createdAt?.seconds || Number(b.createdAt || 0) || 0;
+          return (bTime - aTime) * direction;
         }
         return compareValues(a.watchedOn || "", b.watchedOn || "") * direction;
       });
-  }, [movies, isPlannedTab, searchQuery, filterState, users]);
+  }, [movies, isPlannedTab, currentUser, proposerFilter, searchQuery, filterState, effectiveSortBy, users]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMovies.length / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
@@ -99,13 +114,15 @@ export function MovieList() {
     + (filterState.strictGenreMatch && filterState.genres.length ? 1 : 0);
 
   const sortLabels = {
-    released: "по дате выхода",
+    added: "по дате добавления",
+    released: "по году выхода",
     watched: "по дате просмотра",
     rating: "по рейтингу",
+    runtime: "по длительности",
     title: "по названию"
   };
 
-  let summary = `Сортировка: ${sortLabels[filterState.sortBy]}, ${filterState.sortDirection === "asc" ? "по возрастанию" : "по убыванию"}`;
+  let summary = `Сортировка: ${sortLabels[effectiveSortBy]}, ${filterState.sortDirection === "asc" ? "по возрастанию" : "по убыванию"}`;
   if (filterState.yearFrom || filterState.yearTo) {
     summary += ` • Годы: ${filterState.yearFrom || "−"}–${filterState.yearTo || "−"}`;
   }
@@ -162,13 +179,24 @@ export function MovieList() {
             <select
               id="sort-select"
               aria-label="Сортировать"
-              value={filterState.sortBy}
+              value={effectiveSortBy}
               onChange={(e) => updateFilterState({ sortBy: e.target.value })}
             >
-              <option value="released">По дате выхода</option>
-              <option value="watched">По дате просмотра</option>
-              <option value="rating">По рейтингу</option>
-              <option value="title">По названию</option>
+              {isPlannedTab ? (
+                <>
+                  <option value="added">По дате добавления</option>
+                  <option value="released">По году выхода</option>
+                  <option value="runtime">По длительности</option>
+                  <option value="title">По названию</option>
+                </>
+              ) : (
+                <>
+                  <option value="released">По дате выхода</option>
+                  <option value="watched">По дате просмотра</option>
+                  <option value="rating">По рейтингу</option>
+                  <option value="title">По названию</option>
+                </>
+              )}
             </select>
             <button
               id="sort-direction"
@@ -187,6 +215,24 @@ export function MovieList() {
                 {filterState.sortDirection === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
               </span>
             </button>
+            {isPlannedTab && currentUser ? (
+              <select
+                className="profile-filter-select"
+                aria-label="Фильтр по участнику"
+                value={proposerFilter}
+                onChange={(e) => {
+                  setProposerFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="all">Все участники</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {getUserLabel(u)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
           </div>
         </div>
 
