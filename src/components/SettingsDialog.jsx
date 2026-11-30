@@ -20,6 +20,7 @@ export function SettingsDialog() {
     saveProfile,
     exportMoviesJson,
     clearAllMovies,
+    refreshAllMissingMoviesFromTmdb,
     showToast
   } = useApp();
 
@@ -27,6 +28,7 @@ export function SettingsDialog() {
   const [email, setEmail] = useState("");
   const [photoURL, setPhotoURL] = useState("");
   const [proxyHostDraft, setProxyHostDraft] = useState("");
+  const [bulkRefreshing, setBulkRefreshing] = useState(false);
 
   const nameInputRef = useRef(null);
 
@@ -420,6 +422,26 @@ export function SettingsDialog() {
                         Открыть форму
                       </button>
                     </div>
+                    {isAdmin ? (
+                      <div className="grok-row">
+                        <span className="grok-row-key">Обновить старые фильмы из TMDB (режиссёр, ID, хронометраж)</span>
+                        <button
+                          className="button button-secondary grok-mini-btn"
+                          type="button"
+                          disabled={bulkRefreshing}
+                          onClick={async () => {
+                            setBulkRefreshing(true);
+                            try {
+                              await refreshAllMissingMoviesFromTmdb();
+                            } finally {
+                              setBulkRefreshing(false);
+                            }
+                          }}
+                        >
+                          {bulkRefreshing ? "Обновление..." : "Обновить все"}
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>

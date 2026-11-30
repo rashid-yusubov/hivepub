@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, Star, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, RefreshCw, Star, Trash2, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getUserLabel } from "../lib/utils";
@@ -93,13 +93,15 @@ export function MoviePage() {
     setAuthOpen,
     deleteMovie,
     deleteRating,
-    markMovieWatched
+    markMovieWatched,
+    refreshMovieFromTmdb
   } = useApp();
 
   const movie = movies.find((m) => m.id === selectedMovieId) || null;
   const [posterFailed, setPosterFailed] = useState(false);
   const [extras, setExtras] = useState(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     setPosterFailed(false);
@@ -248,14 +250,32 @@ export function MoviePage() {
                     </button>
                   ) : null}
                   {isAdmin ? (
-                    <button
-                      className="movie-action-pill"
-                      type="button"
-                      onClick={() => setEditMovieId(movie.id)}
-                    >
-                      <Pencil size={14} aria-hidden="true" />
-                      <span>Редактировать</span>
-                    </button>
+                    <>
+                      <button
+                        className="movie-action-pill"
+                        type="button"
+                        onClick={() => setEditMovieId(movie.id)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        <span>Редактировать</span>
+                      </button>
+                      <button
+                        className="movie-action-pill"
+                        type="button"
+                        disabled={refreshing}
+                        onClick={async () => {
+                          setRefreshing(true);
+                          try {
+                            await refreshMovieFromTmdb(movie.id);
+                          } finally {
+                            setRefreshing(false);
+                          }
+                        }}
+                      >
+                        <RefreshCw size={14} className={refreshing ? "spin-icon" : undefined} aria-hidden="true" />
+                        <span>{refreshing ? "Обновление..." : "Обновить"}</span>
+                      </button>
+                    </>
                   ) : null}
                   {movie.tmdbId ? (
                     <a

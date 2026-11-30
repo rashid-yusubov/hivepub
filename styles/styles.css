@@ -5369,3 +5369,12 @@ label span {
     transform: scale(1.06);
   }
 }
+
+.spin-icon {
+  animation: spin-rotate 0.9s linear infinite;
+}
+
+@keyframes spin-rotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}

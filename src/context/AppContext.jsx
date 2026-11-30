@@ -30,6 +30,7 @@ import {
   getUserLabel,
   normalizeMovieTitle
 } from "../lib/utils";
+import { fetchTmdbMovieDetails, searchTmdbMovies } from "../lib/tmdb";
 
 const MOVIES_CACHE_KEY = "pidr-movies-cache-v1";
 const THEME_STORAGE_KEY = "pidr-theme-v1";
@@ -699,6 +700,91 @@ export function AppProvider({ children }) {
     }
   }, [currentUser, movies, showToast]);
 
+  const fetchUpdatedMoviePayload = useCallback(async (movie) => {
+    const onProxy = (usedProxy) => setTmdbSettings((prev) => ({ ...prev, tmdbLastProxyUsed: usedProxy }));
+    let targetTmdbId = String(movie.tmdbId || "").trim();
+    if (!targetTmdbId && movie.title) {
+      const results = await searchTmdbMovies(movie.title, tmdbSettings, onProxy);
+      if (results.length) {
+        const exactYear = movie.year ? results.find((r) => r.year === String(movie.year)) : null;
+        targetTmdbId = String((exactYear || results[0]).id || "");
+      }
+    }
+    if (!targetTmdbId) return null;
+
+    const details = await fetchTmdbMovieDetails(targetTmdbId, tmdbSettings, onProxy);
+    if (!details) return null;
+
+    return {
+      tmdbId: details.tmdbId || targetTmdbId,
+      originalTitle: movie.originalTitle || details.originalTitle || "",
+      year: movie.year || details.year || "",
+      runtime: movie.runtime || details.runtime || "",
+      director: details.director || movie.director || "",
+      genre: movie.genre || details.genre || "",
+      poster: movie.poster || details.poster || "",
+      notes: movie.notes || details.notes || "",
+      updatedAt: serverTimestamp()
+    };
+  }, [tmdbSettings]);
+
+  const refreshMovieFromTmdb = useCallback(async (movieId) => {
+    if (!isAdmin) return false;
+    if (!tmdbSettings?.tmdbToken) {
+      showToast("Укажите TMDB токен в настройках.", "error", "movieEdit");
+      return false;
+    }
+    const movie = movies.find((m) => m.id === movieId);
+    if (!movie) return false;
+
+    try {
+      const payload = await fetchUpdatedMoviePayload(movie);
+      if (!payload) {
+        showToast("Фильм не найден в TMDB.", "error", "movieEdit");
+        return false;
+      }
+      await updateDoc(doc(db, "movies", movie.id), payload);
+      showToast("Данные фильма обновлены из TMDB.", "success", "movieEdit");
+      return true;
+    } catch (error) {
+      showToast(getReadableError(error), "error", "movieEdit");
+      return false;
+    }
+  }, [fetchUpdatedMoviePayload, isAdmin, movies, showToast, tmdbSettings?.tmdbToken]);
+
+  const refreshAllMissingMoviesFromTmdb = useCallback(async () => {
+    if (!isAdmin) return 0;
+    if (!tmdbSettings?.tmdbToken) {
+      showToast("Укажите TMDB токен в настройках.", "error", "movieEdit");
+      return 0;
+    }
+    const targets = movies.filter((m) => !m.director || !m.tmdbId || !m.runtime);
+    if (!targets.length) {
+      showToast("Все фильмы уже имеют данные из TMDB.", "success", "movieEdit");
+      return 0;
+    }
+
+    let updatedCount = 0;
+    for (const movie of targets) {
+      try {
+        const payload = await fetchUpdatedMoviePayload(movie);
+        if (payload) {
+          await updateDoc(doc(db, "movies", movie.id), payload);
+          updatedCount += 1;
+        }
+      } catch {
+        // Continue updating remaining movies
+      }
+    }
+
+    if (updatedCount > 0) {
+      showToast(`Обновлено фильмов из TMDB: ${updatedCount}`, "success", "movieEdit");
+    } else {
+      showToast("Не удалось обновить фильмы из TMDB.", "error", "movieEdit");
+    }
+    return updatedCount;
+  }, [fetchUpdatedMoviePayload, isAdmin, movies, showToast, tmdbSettings?.tmdbToken]);
+
   const saveRating = useCallback(async (movieId, rawValue) => {
     if (!currentUser) return false;
     const movie = movies.find((m) => m.id === movieId);
@@ -881,6 +967,8 @@ export function AppProvider({ children }) {
     deleteMovie,
     clearAllMovies,
     markMovieWatched,
+    refreshMovieFromTmdb,
+    refreshAllMissingMoviesFromTmdb,
     saveRating,
     deleteRating,
     saveProfile,
@@ -890,7 +978,7 @@ export function AppProvider({ children }) {
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
     resetFilters, toast, showToast, clearToast, authOpen, addMovieState, editMovieId, ratingMovieId,
     selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
-    markMovieWatched, saveRating, deleteRating, saveProfile, exportMoviesJson
+    markMovieWatched, refreshMovieFromTmdb, refreshAllMissingMoviesFromTmdb, saveRating, deleteRating, saveProfile, exportMoviesJson
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
