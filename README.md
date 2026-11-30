@@ -42,9 +42,8 @@
 ```text
 /
 ├── assets/
+│   ├── icons/
 │   └── images/
-│
-├── favicon/
 │
 ├── src/
 │   ├── app.js
@@ -76,4 +75,4 @@
 ## 📄 Лицензия
 Проект распространяется под лицензией MIT.
 
-Подробнее: [LICENCE.md](https://github.com/rashid-yusubov/hivepub/blob/main/LICENCE.md)
+Подробнее: [LICENSE](https://github.com/rashid-yusubov/hivepub/blob/main/LICENSE)

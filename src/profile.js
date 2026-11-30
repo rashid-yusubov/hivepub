@@ -1,24 +1,19 @@
 import {
-  auth,
   db,
   doc,
   elements,
-  GoogleAuthProvider,
-  linkWithPopup,
   serverTimestamp,
   setDoc,
   state,
   updateEmail,
   updateProfile
 } from "./context.js";
-import { formatAccountCreationDate, getReadableError, readFileAsDataUrl } from "./utils.js";
+import { formatAccountCreationDate, getReadableError, readImageFileAsDataUrl } from "./utils.js";
 import { hasProvider, isAdmin, setStatus } from "./ui.js";
 
-let ensureUserDocumentCallback = async () => {};
 let refreshAppDataCallback = async () => {};
 
-export function configureProfile({ ensureUserDocument, refreshAppData }) {
-  ensureUserDocumentCallback = ensureUserDocument;
+export function configureProfile({ refreshAppData }) {
   refreshAppDataCallback = refreshAppData;
 }
 
@@ -29,7 +24,6 @@ export function syncProfileForm() {
     elements.profileForm.reset();
     elements.profileDisplayNameLabel.textContent = "Пользователь";
     elements.profileEmailLabel.textContent = "Почта не указана";
-    elements.profileProviderList.textContent = "Нет данных";
     elements.profilePasswordProvider.textContent = "Не подключен";
     elements.profileCreatedLabel.textContent = "-";
     elements.profileAvatarPreview.textContent = "?";
@@ -38,14 +32,12 @@ export function syncProfileForm() {
   }
 
   const hasPassword = hasProvider("password");
-  const googleLinked = hasProvider("google.com");
   elements.profileDisplayName.value = user.displayName || "";
   elements.profileEmail.value = user.email || "";
   elements.profileAvatarUrl.value = user.photoURL || "";
   elements.profileAvatarFile.value = "";
   elements.profileDisplayNameLabel.textContent = user.displayName || user.email || "Пользователь";
   elements.profileEmailLabel.textContent = user.email || "Почта не указана";
-  elements.profileProviderList.textContent = googleLinked ? "Подключен" : "Не подключен";
   elements.profilePasswordProvider.textContent = hasPassword ? "Подключен" : "Не подключен";
   elements.profileCreatedLabel.textContent = formatAccountCreationDate(user.metadata?.creationTime);
   elements.profileEmail.disabled = isAdmin();
@@ -53,8 +45,6 @@ export function syncProfileForm() {
     ? "Почта администратора зафиксирована, чтобы не сломать доступ к правилам Firebase."
     : "После смены почты может понадобиться повторный вход.";
   elements.profileEditEmail.disabled = isAdmin();
-  elements.linkGoogleButton.disabled = googleLinked;
-  elements.linkGoogleLabel.textContent = googleLinked ? "Google подключен" : "Подключить Google";
   syncProfileAvatarPreviewFromFields();
 }
 
@@ -77,7 +67,7 @@ export async function handleProfileAvatarFileChange(event) {
   }
 
   try {
-    const dataUrl = await readFileAsDataUrl(file);
+    const dataUrl = await readImageFileAsDataUrl(file, { maxWidth: 256, maxHeight: 256, quality: 0.82 });
     elements.profileAvatarUrl.value = dataUrl;
     syncProfileAvatarPreview(dataUrl);
   } catch (error) {
@@ -89,28 +79,6 @@ export function handleRemoveProfileAvatar() {
   elements.profileAvatarUrl.value = "";
   elements.profileAvatarFile.value = "";
   syncProfileAvatarPreview("");
-}
-
-export async function handleLinkGoogleAccount() {
-  if (!state.currentUser || hasProvider("google.com")) {
-    return;
-  }
-
-  elements.linkGoogleButton.disabled = true;
-  elements.linkGoogleLabel.textContent = "Привязываем Google...";
-
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    await linkWithPopup(state.currentUser, provider);
-    await ensureUserDocumentCallback(auth.currentUser);
-    await refreshAppDataCallback();
-    syncProfileForm();
-    setStatus("Google успешно привязан к аккаунту.", "success", "profile");
-  } catch (error) {
-    setStatus(getReadableError(error), "error", "profile");
-    syncProfileForm();
-  }
 }
 
 export async function handleProfileSubmit(event) {

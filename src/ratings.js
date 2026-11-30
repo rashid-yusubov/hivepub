@@ -8,6 +8,7 @@ import {
   state
 } from "./context.js";
 import { openDialog, setStatus } from "./ui.js";
+import { getReadableError } from "./utils.js";
 
 let refreshAppDataCallback = async () => {};
 let openAuthDialogCallback = () => {};
@@ -110,19 +111,23 @@ export async function handleRatingSubmit(event) {
     return;
   }
 
-  await setDoc(doc(db, "movies", movieId, "ratings", targetUser.id), {
-    userId: targetUser.id,
-    userEmail: targetUser.email,
-    userLabel: targetUser.displayName?.trim() || targetUser.email || "Пользователь",
-    value,
-    updatedAt: serverTimestamp()
-  });
+  try {
+    await setDoc(doc(db, "movies", movieId, "ratings", targetUser.id), {
+      userId: targetUser.id,
+      userEmail: targetUser.email,
+      userLabel: targetUser.displayName?.trim() || targetUser.email || "Пользователь",
+      value,
+      updatedAt: serverTimestamp()
+    });
 
-  elements.ratingForm.reset();
-  setRatingStarsValue(0);
-  elements.ratingDialog.close();
-  setStatus(`Оценка для фильма «${movie.title}» сохранена.`, "success", "rating");
-  await refreshAppDataCallback();
+    elements.ratingForm.reset();
+    setRatingStarsValue(0);
+    elements.ratingDialog.close();
+    setStatus(`Оценка для фильма «${movie.title}» сохранена.`, "success", "rating");
+    await refreshAppDataCallback();
+  } catch (error) {
+    setStatus(getReadableError(error), "error", "rating");
+  }
 }
 
 export function setRatingStarsValue(value) {

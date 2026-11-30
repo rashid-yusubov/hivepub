@@ -102,7 +102,43 @@ export function renderLookupRecentSearches() {
   if (!elements.movieLookupRecent) {
     return;
   }
+
+  const queries = getRecentLookupQueries();
   elements.movieLookupRecent.innerHTML = "";
+  if (!queries.length) {
+    return;
+  }
+
+  const head = document.createElement("div");
+  head.className = "lookup-recent-head";
+  head.innerHTML = `
+    <span>Недавние запросы</span>
+    <button class="lookup-recent-clear" type="button">Очистить</button>
+  `;
+  head.querySelector(".lookup-recent-clear").addEventListener("click", () => {
+    clearRecentLookupQueries();
+    renderLookupRecentSearches();
+  });
+
+  const list = document.createElement("div");
+  list.className = "lookup-recent-list";
+
+  queries.forEach((query) => {
+    const item = document.createElement("button");
+    item.className = "lookup-recent-item";
+    item.type = "button";
+    item.innerHTML = `
+      <span class="lookup-recent-item-icon material-symbols-outlined" aria-hidden="true">history</span>
+      <span>${escapeHtml(query)}</span>
+    `;
+    item.addEventListener("click", () => {
+      elements.movieLookupQuery.value = query;
+      void performMovieLookup(query, { immediateApply: false });
+    });
+    list.append(item);
+  });
+
+  elements.movieLookupRecent.append(head, list);
 }
 
 async function performMovieLookup(query, { immediateApply }) {
@@ -467,6 +503,14 @@ function saveRecentLookupQuery(query) {
 
   try {
     localStorage.setItem(RECENT_LOOKUPS_KEY, JSON.stringify(nextQueries));
+  } catch {
+    // ignore
+  }
+}
+
+function clearRecentLookupQueries() {
+  try {
+    localStorage.removeItem(RECENT_LOOKUPS_KEY);
   } catch {
     // ignore
   }

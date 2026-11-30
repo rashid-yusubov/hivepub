@@ -1,5 +1,5 @@
 import { elements, state } from "./context.js";
-import { configureAuth, ensureUserDocument, handleAuthSubmit, handleGoogleAuth, handleLogout, loadUsersFromFirestore, openAuthDialog, subscribeToAuthState } from "./auth.js";
+import { configureAuth, handleAuthSubmit, handleLogout, loadUsersFromFirestore, openAuthDialog, subscribeToAuthState } from "./auth.js";
 import {
   clearAllData,
   configureMovies,
@@ -33,7 +33,7 @@ import {
   syncYearInputs,
   toggleSortDirection
 } from "./filters.js";
-import { configureProfile, handleLinkGoogleAccount, handleProfileAvatarFileChange, handleProfileSubmit, handleRemoveProfileAvatar, syncProfileAvatarPreviewFromFields, syncProfileForm } from "./profile.js";
+import { configureProfile, handleProfileAvatarFileChange, handleProfileSubmit, handleRemoveProfileAvatar, syncProfileAvatarPreviewFromFields, syncProfileForm } from "./profile.js";
 import { buildRatingStars, configureRatings, handleRatingSubmit } from "./ratings.js";
 import { configureTmdb, handleMovieLookup, handleMovieLookupInput, handleTmdbSettingsChange, loadTmdbSettingsFromFirestore, renderLookupRecentSearches, syncSettingsFields, syncTmdbProxyFieldState } from "./tmdb.js";
 import { closeAdminDialogs, closeUserMenu, getCurrentUserLabel, getRoleLabel, getUserAvatarMarkup, getUserLabel, handleGlobalClick, isAdmin, openDialog, renderAuthButton, setAuthPasswordVisibility, setStatus, syncBodyModalState, toggleAuthPasswordVisibility, toggleUserMenu } from "./ui.js";
@@ -43,7 +43,7 @@ export function initApp() {
   configureFilters({ renderApp });
   configureMovies({ refreshAppData, openAuthDialog: handleOpenAuthDialog, openDialog });
   configureRatings({ refreshAppData, openAuthDialog: handleOpenAuthDialog });
-  configureProfile({ ensureUserDocument, refreshAppData });
+  configureProfile({ refreshAppData });
   configureTmdb({ fillMovieFormFromLookup });
   configureAuth({
     onSignedIn: async () => {
@@ -119,7 +119,6 @@ async function refreshAppData() {
 
 function bindEvents() {
   elements.authForm.addEventListener("submit", handleAuthSubmit);
-  elements.authGoogleButton.addEventListener("click", handleGoogleAuth);
   elements.toggleAuthPassword.addEventListener("click", toggleAuthPasswordVisibility);
   elements.authTrigger.addEventListener("click", handleAuthButtonClick);
   elements.currentUserBadge.addEventListener("click", toggleUserMenu);
@@ -166,7 +165,6 @@ function bindEvents() {
       elements.profileEmail.select();
     }
   });
-  elements.linkGoogleButton.addEventListener("click", handleLinkGoogleAccount);
   elements.removeProfileAvatar.addEventListener("click", handleRemoveProfileAvatar);
   elements.openFilter.addEventListener("click", () => openFilterDialog(openDialog));
   elements.openManualMovieForm.addEventListener("click", () => {

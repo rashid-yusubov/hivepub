@@ -74,6 +74,44 @@ export function readFileAsDataUrl(file) {
   });
 }
 
+export async function readImageFileAsDataUrl(file, { maxWidth = 800, maxHeight = 1200, quality = 0.85 } = {}) {
+  const dataUrl = await readFileAsDataUrl(file);
+  if (!dataUrl || file.type === "image/svg+xml") {
+    return dataUrl;
+  }
+
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      const width = image.naturalWidth || image.width;
+      const height = image.naturalHeight || image.height;
+      if (!width || !height) {
+        resolve(dataUrl);
+        return;
+      }
+
+      const scale = Math.min(1, maxWidth / width, maxHeight / height);
+      const targetWidth = Math.max(1, Math.round(width * scale));
+      const targetHeight = Math.max(1, Math.round(height * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+
+      ctx.drawImage(image, 0, 0, targetWidth, targetHeight);
+      const compressed = canvas.toDataURL("image/jpeg", quality);
+      resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+    };
+    image.onerror = () => resolve(dataUrl);
+    image.src = dataUrl;
+  });
+}
+
 export function getReadableError(error) {
   const message = error instanceof Error ? error.message : String(error || "");
 
@@ -87,22 +125,6 @@ export function getReadableError(error) {
 
   if (message.includes("auth/network-request-failed")) {
     return "Не удалось связаться с Firebase. Проверьте интернет и настройки проекта.";
-  }
-
-  if (message.includes("auth/popup-closed-by-user")) {
-    return "Вход через Google был закрыт до завершения.";
-  }
-
-  if (message.includes("auth/account-exists-with-different-credential")) {
-    return "Для этой почты уже есть другой способ входа. Войдите старым способом и потом привяжите Google.";
-  }
-
-  if (message.includes("auth/provider-already-linked")) {
-    return "Google уже привязан к этому аккаунту.";
-  }
-
-  if (message.includes("auth/credential-already-in-use")) {
-    return "Этот Google-аккаунт уже привязан к другой учётной записи.";
   }
 
   if (message.includes("auth/email-already-in-use")) {

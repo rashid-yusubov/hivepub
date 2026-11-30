@@ -1,11 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 import {
   getAuth,
-  GoogleAuthProvider,
-  linkWithPopup,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   updateEmail,
   updateProfile
@@ -42,19 +39,16 @@ export const db = getFirestore(firebaseApp);
 export const ADMIN_EMAIL = "rashid221097@gmail.com";
 
 export {
-  GoogleAuthProvider,
   addDoc,
   collection,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
-  linkWithPopup,
   onAuthStateChanged,
   serverTimestamp,
   setDoc,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   updateDoc,
   updateEmail,

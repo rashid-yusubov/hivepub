@@ -16,7 +16,7 @@ import {
   writeBatch
 } from "./context.js";
 import { filterState } from "./context.js";
-import { compareValues, createEmptyState, escapeHtml, formatDate, getTodayInputValue, normalizeMovieTitle, readFileAsDataUrl } from "./utils.js";
+import { compareValues, createEmptyState, escapeHtml, formatDate, getReadableError, getTodayInputValue, normalizeMovieTitle, readImageFileAsDataUrl } from "./utils.js";
 import { getMovieSearchResultsCount, matchesFilter, getSortDirectionMultiplier, populateYearInputs, renderFilterSummary, renderGenreOptions, resetFilterState } from "./filters.js";
 import { getAverageRating, getAllRatings, clampRating, openRatingDialog } from "./ratings.js";
 import { getUserAvatarMarkup, getUserLabel, isAdmin, setStatus } from "./ui.js";
@@ -126,6 +126,7 @@ export function startMoviesRealtime() {
     });
 
     state.movies = nextMovies.sort((left, right) => compareValues(left.watchedOn || "", right.watchedOn || ""));
+    saveMoviesToCache(state.movies);
 
     // Гарантируем, что у каждого фильма есть подписка на рейтинги
     for (const movieId of incomingIds) {
@@ -324,14 +325,20 @@ export async function removeMovie(movieId) {
     return;
   }
 
-  const ratingsSnapshot = await getDocs(collection(db, "movies", movieId, "ratings"));
-  const batch = writeBatch(db);
+  try {
+    const ratingsSnapshot = await getDocs(collection(db, "movies", movieId, "ratings"));
+    const batch = writeBatch(db);
 
-  ratingsSnapshot.forEach((item) => batch.delete(item.ref));
-  batch.delete(doc(db, "movies", movieId));
-  await batch.commit();
-  setStatus("Фильм удалён из коллекции.", "success", "delete");
-  await refreshAppDataCallback();
+    ratingsSnapshot.forEach((item) => batch.delete(item.ref));
+    batch.delete(doc(db, "movies", movieId));
+    await batch.commit();
+    setStatus("Фильм удалён из коллекции.", "success", "delete");
+    if (!moviesRealtimeStarted) {
+      await refreshAppDataCallback();
+    }
+  } catch (error) {
+    setStatus(getReadableError(error), "error", "delete");
+  }
 }
 
 export async function clearAllData() {
@@ -343,20 +350,26 @@ export async function clearAllData() {
     return;
   }
 
-  for (const movie of state.movies) {
-    const ratingsSnapshot = await getDocs(collection(db, "movies", movie.id, "ratings"));
-    const batch = writeBatch(db);
-    ratingsSnapshot.forEach((item) => batch.delete(item.ref));
-    batch.delete(doc(db, "movies", movie.id));
-    await batch.commit();
-  }
+  try {
+    for (const movie of state.movies) {
+      const ratingsSnapshot = await getDocs(collection(db, "movies", movie.id, "ratings"));
+      const batch = writeBatch(db);
+      ratingsSnapshot.forEach((item) => batch.delete(item.ref));
+      batch.delete(doc(db, "movies", movie.id));
+      await batch.commit();
+    }
 
-  resetMovieForm(addMovieRefs);
-  resetMovieForm(editMovieRefs);
-  resetFilterState({ closeDialog: false, rerender: false });
-  elements.searchInput.value = "";
-  setStatus("Все фильмы и оценки удалены.", "success", "delete");
-  await refreshAppDataCallback();
+    resetMovieForm(addMovieRefs);
+    resetMovieForm(editMovieRefs);
+    resetFilterState({ closeDialog: false, rerender: false });
+    elements.searchInput.value = "";
+    setStatus("Все фильмы и оценки удалены.", "success", "delete");
+    if (!moviesRealtimeStarted) {
+      await refreshAppDataCallback();
+    }
+  } catch (error) {
+    setStatus(getReadableError(error), "error", "delete");
+  }
 }
 
 export function openMovieDialog() {
@@ -487,8 +500,9 @@ export function fillMovieFormFromLookup(movie) {
   setMovieDialogStage("form");
 }
 
-export function handleMovieFormReset() {
-  resetMovieForm(addMovieRefs);
+export function handleMovieFormReset(event) {
+  const keepStage = Boolean(event?.currentTarget === elements.resetMovieFormButton);
+  resetMovieForm(addMovieRefs, { keepStage });
 }
 
 export function resetMovieEditorForm() {
@@ -619,13 +633,13 @@ async function saveMovieForm(event, refs, options) {
     return;
   }
 
+  const toastIcon = options.mode === "edit" ? "movieEdit" : "movieAdd";
   const formData = new FormData(refs.form());
   const editingMovieId = refs.editId().value.trim();
   const title = String(formData.get("title") || "").trim();
-  const poster = await getPosterValue(refs);
 
   if (!title) {
-    setStatus("Введите название фильма.", "error", "movieEdit");
+    setStatus("Введите название фильма.", "error", toastIcon);
     return;
   }
 
@@ -640,41 +654,48 @@ async function saveMovieForm(event, refs, options) {
   const year = String(formData.get("year") || "").trim();
   const duplicateIgnoreId = options.mode === "edit" ? editingMovieId : "";
   if (hasDuplicateMovie(title, year, duplicateIgnoreId)) {
-    setStatus("Такой фильм уже есть в списке.", "error", options.mode === "edit" ? "movieEdit" : "movieAdd");
+    setStatus("Такой фильм уже есть в списке.", "error", toastIcon);
     return;
   }
 
-  const payload = {
-    title,
-    year,
-    watchedOn: String(formData.get("watchedOn") || "").trim(),
-    genre: String(formData.get("genre") || "").trim(),
-    poster,
-    notes: String(formData.get("notes") || "").trim(),
-    updatedAt: serverTimestamp()
-  };
+  try {
+    const poster = await getPosterValue(refs);
+    const payload = {
+      title,
+      year,
+      watchedOn: String(formData.get("watchedOn") || "").trim(),
+      genre: String(formData.get("genre") || "").trim(),
+      poster,
+      notes: String(formData.get("notes") || "").trim(),
+      updatedAt: serverTimestamp()
+    };
 
-  if (options.mode === "edit") {
-    if (!editingMovieId) {
-      setStatus("Не удалось определить фильм для редактирования.", "error", "movieEdit");
-      return;
+    if (options.mode === "edit") {
+      if (!editingMovieId) {
+        setStatus("Не удалось определить фильм для редактирования.", "error", "movieEdit");
+        return;
+      }
+
+      await updateDoc(doc(db, "movies", editingMovieId), payload);
+      await syncMovieRatings(editingMovieId, ratingsMap);
+    } else {
+      const movieRef = await addDoc(collection(db, "movies"), {
+        ...payload,
+        createdBy: state.currentUser?.uid || "",
+        createdAt: serverTimestamp()
+      });
+      await syncMovieRatings(movieRef.id, ratingsMap);
     }
 
-    await updateDoc(doc(db, "movies", editingMovieId), payload);
-    await syncMovieRatings(editingMovieId, ratingsMap);
-  } else {
-    const movieRef = await addDoc(collection(db, "movies"), {
-      ...payload,
-      createdBy: state.currentUser?.uid || "",
-      createdAt: serverTimestamp()
-    });
-    await syncMovieRatings(movieRef.id, ratingsMap);
+    resetMovieForm(refs);
+    refs.dialog().close();
+    setStatus(options.mode === "edit" ? `Фильм «${title}» обновлён.` : `Фильм «${title}» добавлен.`, "success", toastIcon);
+    if (!moviesRealtimeStarted) {
+      await refreshAppDataCallback();
+    }
+  } catch (error) {
+    setStatus(getReadableError(error), "error", toastIcon);
   }
-
-  resetMovieForm(refs);
-  refs.dialog().close();
-  setStatus(options.mode === "edit" ? `Фильм «${title}» обновлён.` : `Фильм «${title}» добавлен.`, "success", options.mode === "edit" ? "movieEdit" : "movieAdd");
-  await refreshAppDataCallback();
 }
 
 async function syncMovieRatings(movieId, ratingsMap) {
@@ -706,10 +727,24 @@ async function deleteNamedRating(movieId, userId) {
     return;
   }
 
-  await deleteDoc(doc(db, "movies", movieId, "ratings", userId));
-  setStatus("Оценка удалена.", "success", "delete");
-  await refreshAppDataCallback();
-  openDetailsDialog(movieId);
+  try {
+    await deleteDoc(doc(db, "movies", movieId, "ratings", userId));
+    const movie = state.movies.find((item) => item.id === movieId);
+    if (movie?.userRatings?.[userId]) {
+      const removedLabel = movie.userRatings[userId].label;
+      delete movie.userRatings[userId];
+      if (removedLabel && movie.ratings) {
+        delete movie.ratings[removedLabel];
+      }
+    }
+    setStatus("Оценка удалена.", "success", "delete");
+    if (!moviesRealtimeStarted) {
+      await refreshAppDataCallback();
+    }
+    openDetailsDialog(movieId);
+  } catch (error) {
+    setStatus(getReadableError(error), "error", "delete");
+  }
 }
 
 function fillMovieForm(movie, refs) {
@@ -729,7 +764,7 @@ function fillMovieForm(movie, refs) {
   });
 }
 
-function resetMovieForm(refs) {
+function resetMovieForm(refs, { keepStage = false } = {}) {
   clearMovieEditingState(refs);
   refs.form().reset();
   refs.date().value = getTodayInputValue();
@@ -743,7 +778,9 @@ function resetMovieForm(refs) {
     if (elements.movieLookupRecent) {
       elements.movieLookupRecent.innerHTML = "";
     }
-    setMovieDialogStage("search");
+    if (!keepStage) {
+      setMovieDialogStage("search");
+    }
   }
 }
 
@@ -762,7 +799,14 @@ function clearMovieRatingFields(container) {
 
 function setMovieEditingState(refs, movieId) {
   refs.editId().value = movieId || "";
-  refs.submitButton().textContent = movieId ? "Сохранить изменения" : "Сохранить";
+  const label = movieId ? "Сохранить изменения" : "Сохранить";
+  const button = refs.submitButton();
+  const labelSpan = button?.querySelector(".button-content > span:last-child");
+  if (labelSpan) {
+    labelSpan.textContent = label;
+  } else if (button) {
+    button.textContent = label;
+  }
 }
 
 function clearMovieEditingState(refs) {
@@ -773,7 +817,7 @@ function getPosterValue(refs) {
   const urlValue = refs.posterUrl().value.trim();
   const file = refs.posterFile().files?.[0];
   if (file) {
-    return readFileAsDataUrl(file);
+    return readImageFileAsDataUrl(file, { maxWidth: 800, maxHeight: 1200, quality: 0.85 });
   }
 
   return Promise.resolve(urlValue);

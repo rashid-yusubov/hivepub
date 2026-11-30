@@ -6,12 +6,10 @@ import {
   doc,
   getDoc,
   getDocs,
-  GoogleAuthProvider,
   onAuthStateChanged,
   serverTimestamp,
   setDoc,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   state,
   updateDoc
@@ -118,27 +116,6 @@ export async function handleAuthSubmit(event) {
   }
 }
 
-export async function handleGoogleAuth() {
-  const button = document.querySelector("#auth-google-button");
-  button.disabled = true;
-  setStatus("Открываем вход через Google...", "info", "auth");
-
-  closeAuthDialogIfOpen();
-  showLoading();
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(auth, provider);
-    document.querySelector("#auth-form").reset();
-  } catch (error) {
-    setStatus(getReadableError(error), "error", "auth");
-    button.disabled = false;
-    hideLoading();
-  } finally {
-    button.disabled = false;
-  }
-}
-
 export async function handleLogout() {
   showLoading();
   try {
@@ -155,7 +132,6 @@ export function openAuthDialog(openDialog) {
   setStatus("");
   document.querySelector("#auth-password").value = "";
   setAuthPasswordVisibility(false);
-  document.querySelector("#auth-google-button").disabled = false;
   const dialog = document.querySelector("#auth-dialog");
   if (!dialog.open) {
     openDialog(dialog);

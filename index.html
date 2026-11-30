@@ -36,17 +36,6 @@
       <div class="dialog-actions">
         <button class="button button-primary" type="submit">Войти</button>
       </div>
-      <div class="auth-alt">
-        <div class="auth-divider"><span>или</span></div>
-        <button class="button button-secondary auth-google-button" id="auth-google-button" type="button">
-          <span class="button-content">
-            <span class="button-icon auth-google-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.98h5.32c-.23 1.52-1.86 4.45-5.32 4.45-3.2 0-5.81-2.65-5.81-5.92 0-3.27 2.61-5.92 5.81-5.92 1.82 0 3.04.78 3.74 1.45l2.55-2.49C16.67 4.13 14.54 3.2 12 3.2 7.16 3.2 3.25 7.16 3.25 12s3.91 8.8 8.75 8.8c5.05 0 8.39-3.55 8.39-8.55 0-.58-.06-1.02-.14-1.45Z"/></svg>
-            </span>
-            <span>Войти через Google</span>
-          </span>
-        </button>
-      </div>
     </form>
   </dialog>
 
@@ -274,20 +263,6 @@
                   </div>
                   <button class="button button-secondary settings-account-action" type="button" disabled>Подключен</button>
                 </div>
-                <div class="settings-account-item settings-account-item-split">
-                  <div class="settings-account-copy">
-                    <span class="settings-account-title">Google</span>
-                    <p id="profile-provider-list" class="settings-account-value">Не подключен</p>
-                  </div>
-                  <button class="button button-secondary profile-link-button" id="link-google-button" type="button">
-                    <span class="button-content">
-                      <span class="button-icon auth-google-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.98h5.32c-.23 1.52-1.86 4.45-5.32 4.45-3.2 0-5.81-2.65-5.81-5.92 0-3.27 2.61-5.92 5.81-5.92 1.82 0 3.04.78 3.74 1.45l2.55-2.49C16.67 4.13 14.54 3.2 12 3.2 7.16 3.2 3.25 7.16 3.25 12s3.91 8.8 8.75 8.8c5.05 0 8.39-3.55 8.39-8.55 0-.58-.06-1.02-.14-1.45Z"/></svg>
-                      </span>
-                      <span id="link-google-label">Привязать Google</span>
-                    </span>
-                  </button>
-                </div>
                 <label class="settings-account-item">
                   <span class="settings-account-title">Ссылка на аватар</span>
                   <input id="profile-avatar-url" type="url" placeholder="https://...">
@@ -509,17 +484,17 @@
     <form id="filter-form" class="dialog-card filter-card" method="dialog">
       <div class="filter-section">
         <div class="filter-section-head">
-          <h3>Период просмотра</h3>
+          <h3>Год выхода</h3>
           <div id="year-range-label" class="year-range-label">Любой год</div>
         </div>
         <div class="year-inputs">
           <label>
             <span>От</span>
-            <input id="filter-year-from" type="text" inputmode="numeric" maxlength="4" placeholder="2020" aria-label="Год просмотра от">
+            <input id="filter-year-from" type="text" inputmode="numeric" maxlength="4" placeholder="2020" aria-label="Год выхода от">
           </label>
           <label>
             <span>До</span>
-            <input id="filter-year-to" type="text" inputmode="numeric" maxlength="4" placeholder="2026" aria-label="Год просмотра до">
+            <input id="filter-year-to" type="text" inputmode="numeric" maxlength="4" placeholder="2026" aria-label="Год выхода до">
           </label>
         </div>
       </div>
