@@ -50,6 +50,12 @@ function parseProfileIdFromHash() {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+function parsePersonIdFromHash() {
+  if (typeof window === "undefined") return null;
+  const match = window.location.hash.match(/^#\/person\/([^/?#]+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 function loadMoviesFromCache() {
   try {
     const raw = localStorage.getItem(MOVIES_CACHE_KEY);
@@ -132,12 +138,14 @@ export function AppProvider({ children }) {
   const [ratingMovieId, setRatingMovieId] = useState(null);
   const [selectedMovieId, setSelectedMovieId] = useState(() => parseMovieIdFromHash());
   const [selectedProfileId, setSelectedProfileId] = useState(() => parseProfileIdFromHash());
+  const [selectedPersonId, setSelectedPersonId] = useState(() => parsePersonIdFromHash());
   const [filterOpen, setFilterOpen] = useState(false);
 
   useEffect(() => {
     const handleHashChange = () => {
       setSelectedMovieId(parseMovieIdFromHash());
       setSelectedProfileId(parseProfileIdFromHash());
+      setSelectedPersonId(parsePersonIdFromHash());
     };
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
@@ -151,6 +159,7 @@ export function AppProvider({ children }) {
     } else {
       setSelectedMovieId(movieId);
       setSelectedProfileId(null);
+      setSelectedPersonId(null);
     }
     const board = document.querySelector(".board");
     if (board) board.scrollTop = 0;
@@ -171,6 +180,7 @@ export function AppProvider({ children }) {
     } else {
       setSelectedProfileId(nextProfileId);
       setSelectedMovieId(null);
+      setSelectedPersonId(null);
     }
     const board = document.querySelector(".board");
     if (board) board.scrollTop = 0;
@@ -181,6 +191,27 @@ export function AppProvider({ children }) {
       window.location.hash = "";
     }
     setSelectedProfileId(null);
+  }, []);
+
+  const openPersonPage = useCallback((personId) => {
+    if (!personId) return;
+    const nextHash = `#/person/${encodeURIComponent(personId)}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    } else {
+      setSelectedPersonId(String(personId));
+      setSelectedMovieId(null);
+      setSelectedProfileId(null);
+    }
+    const board = document.querySelector(".board");
+    if (board) board.scrollTop = 0;
+  }, []);
+
+  const closePersonPage = useCallback(() => {
+    if (window.location.hash.startsWith("#/person/")) {
+      window.location.hash = "";
+    }
+    setSelectedPersonId(null);
   }, []);
   const [settingsState, setSettingsState] = useState({ open: false, section: "account" });
   const [theme, setThemeState] = useState(() => {
@@ -834,6 +865,9 @@ export function AppProvider({ children }) {
     selectedProfileId,
     openProfilePage,
     closeProfilePage,
+    selectedPersonId,
+    openPersonPage,
+    closePersonPage,
     filterOpen,
     setFilterOpen,
     settingsState,
@@ -855,7 +889,7 @@ export function AppProvider({ children }) {
     currentUser, currentRole, isAdmin, authReady, users, movies, tmdbSettings, updateTmdbSettings,
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
     resetFilters, toast, showToast, clearToast, authOpen, addMovieState, editMovieId, ratingMovieId,
-    selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, filterOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
+    selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
     markMovieWatched, saveRating, deleteRating, saveProfile, exportMoviesJson
   ]);
 

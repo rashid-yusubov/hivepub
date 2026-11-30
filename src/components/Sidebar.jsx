@@ -19,6 +19,7 @@ export function Sidebar() {
     closeMoviePage,
     openProfilePage,
     closeProfilePage,
+    closePersonPage,
     theme,
     toggleTheme,
     logout
@@ -68,6 +69,7 @@ export function Sidebar() {
   const handleTabSelect = (tab) => {
     closeMoviePage();
     closeProfilePage();
+    closePersonPage();
     setActiveTab(tab);
     setMobileOpen(false);
   };

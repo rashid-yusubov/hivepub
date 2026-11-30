@@ -4869,3 +4869,105 @@ label span {
 :root[data-theme="light"] .user-hover-stat-avg {
   color: #c81e28 !important;
 }
+
+/* ── Person (Actor/Director) Page ──────────────────── */
+.movie-cast-card.is-clickable {
+  cursor: pointer;
+}
+
+.person-hero {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 26px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(640px 260px at 0% 0%, rgba(229, 9, 20, 0.1), transparent 65%),
+    rgba(255, 255, 255, 0.025);
+}
+
+.person-hero-photo {
+  width: 170px;
+  border-radius: var(--radius-lg);
+}
+
+.person-hero-info {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.person-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.person-hero-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--muted-strong);
+}
+
+.person-hero-bio {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--muted-strong);
+  max-width: 72ch;
+}
+
+.person-club-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(14, 14, 18, 0.86);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.person-credit-link {
+  text-decoration: none;
+}
+
+.person-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+:root[data-theme="light"] .person-hero {
+  background:
+    radial-gradient(640px 260px at 0% 0%, rgba(229, 9, 20, 0.07), transparent 65%),
+    #f9fafb;
+}
+
+@media (max-width: 680px) {
+  .person-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 20px 18px;
+  }
+
+  .person-hero-photo {
+    width: 150px;
+  }
+
+  .person-hero-facts {
+    justify-content: center;
+  }
+
+  .person-hero-bio {
+    text-align: left;
+  }
+}

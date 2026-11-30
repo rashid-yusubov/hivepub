@@ -270,6 +270,77 @@ export async function fetchTmdbMoviePageExtras(movieId, settings, onProxyUsed) {
   };
 }
 
+const personPageCache = new Map();
+
+export async function fetchTmdbPersonPageData(personId, settings, onProxyUsed) {
+  const numericId = Number(personId);
+  if (!Number.isFinite(numericId) || numericId <= 0 || !settings?.tmdbToken) {
+    return null;
+  }
+
+  const lang = settings.tmdbLanguage || "ru-RU";
+  const cacheKey = `${numericId}:${lang}`;
+  if (personPageCache.has(cacheKey)) {
+    return personPageCache.get(cacheKey);
+  }
+
+  const url = new URL(`${TMDB_API_BASE}/person/${numericId}`);
+  url.searchParams.set("language", lang);
+  url.searchParams.set("append_to_response", "movie_credits");
+
+  const person = await fetchTmdbJson(url, settings, onProxyUsed);
+
+  const normalizeCredit = (item, roleLabel) => ({
+    tmdbId: String(item.id || ""),
+    title: item.title || item.original_title || "",
+    year: item.release_date ? item.release_date.slice(0, 4) : "",
+    role: roleLabel,
+    poster: item.poster_path ? getTmdbImageUrl(item.poster_path, settings, "w342") : "",
+    voteAverage: Number(item.vote_average || 0),
+    popularity: Number(item.popularity || 0)
+  });
+
+  const castCredits = Array.isArray(person.movie_credits?.cast)
+    ? person.movie_credits.cast
+        .filter((item) => item?.id && (item.title || item.original_title))
+        .reduce((acc, item) => {
+          if (!acc.some((c) => c.tmdbId === String(item.id))) {
+            acc.push(normalizeCredit(item, item.character || ""));
+          }
+          return acc;
+        }, [])
+        .sort((a, b) => b.popularity - a.popularity || b.year.localeCompare(a.year))
+    : [];
+
+  const crewCredits = Array.isArray(person.movie_credits?.crew)
+    ? person.movie_credits.crew
+        .filter((item) => item?.id && item.job === "Director" && (item.title || item.original_title))
+        .reduce((acc, item) => {
+          if (!acc.some((c) => c.tmdbId === String(item.id))) {
+            acc.push(normalizeCredit(item, "Режиссёр"));
+          }
+          return acc;
+        }, [])
+        .sort((a, b) => b.popularity - a.popularity || b.year.localeCompare(a.year))
+    : [];
+
+  const data = {
+    id: person.id,
+    name: person.name || "",
+    profile: person.profile_path ? getTmdbImageUrl(person.profile_path, settings, "h632") : "",
+    knownForDepartment: person.known_for_department || "",
+    birthday: person.birthday || "",
+    deathday: person.deathday || "",
+    placeOfBirth: person.place_of_birth || "",
+    biography: String(person.biography || "").trim(),
+    castCredits,
+    crewCredits
+  };
+
+  personPageCache.set(cacheKey, data);
+  return data;
+}
+
 export function getRecentLookupQueries() {
   try {
     const raw = localStorage.getItem(RECENT_LOOKUPS_KEY);

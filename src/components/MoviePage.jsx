@@ -8,9 +8,13 @@ import { UserHoverCard } from "./UserHoverCard";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 
 function CastCard({ person }) {
+  const { openPersonPage } = useApp();
   const [hovered, setHovered] = useState(false);
   const [popupPos, setPopupPos] = useState("above"); // "above" | "below"
   const cardRef = useRef(null);
+
+  const numericId = Number(person.id);
+  const isClickable = Number.isFinite(numericId) && numericId > 0;
 
   function handleMouseEnter() {
     if (cardRef.current) {
@@ -21,12 +25,27 @@ function CastCard({ person }) {
     setHovered(true);
   }
 
+  function handleOpen() {
+    if (!isClickable) return;
+    setHovered(false);
+    openPersonPage(numericId);
+  }
+
   return (
     <div
       ref={cardRef}
-      className={`movie-cast-card${hovered ? " cast-card-hovered" : ""}`}
+      className={`movie-cast-card${hovered ? " cast-card-hovered" : ""}${isClickable ? " is-clickable" : ""}`}
+      role={isClickable ? "button" : undefined}
+      tabIndex={isClickable ? 0 : undefined}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setHovered(false)}
+      onClick={handleOpen}
+      onKeyDown={(e) => {
+        if (isClickable && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          handleOpen();
+        }
+      }}
     >
       <div className="movie-cast-photo">
         {person.profile ? (
