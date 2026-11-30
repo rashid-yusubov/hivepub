@@ -33,6 +33,7 @@ export function MovieList() {
     setCurrentPage,
     pageSize,
     setAddMovieState,
+    setCommandSearchOpen,
     setFilterOpen
   } = useApp();
 
@@ -133,7 +134,7 @@ export function MovieList() {
                 id="open-add-movie"
                 className="button button-primary"
                 type="button"
-                onClick={() => setAddMovieState({ open: true, stage: "search" })}
+                onClick={() => setCommandSearchOpen(true)}
               >
                 <span className="button-content">
                   <Plus size={16} className="button-icon" aria-hidden="true" />

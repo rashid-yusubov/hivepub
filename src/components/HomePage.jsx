@@ -52,7 +52,7 @@ export function HomePage() {
     setTmdbSettings,
     setActiveTab,
     openMoviePage,
-    setAddMovieState,
+    setCommandSearchOpen,
     setAuthOpen,
     markMovieWatched
   } = useApp();
@@ -153,7 +153,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => {
                   if (!currentUser) setAuthOpen(true);
-                  else setAddMovieState({ open: true, stage: "search" });
+                  else setCommandSearchOpen(true);
                 }}
               >
                 <span className="button-content">

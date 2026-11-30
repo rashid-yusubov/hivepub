@@ -39,6 +39,7 @@ export function SearchDialog() {
     openProfilePage,
     openPersonPage,
     saveMovie,
+    setAddMovieState,
     setAuthOpen,
     showToast
   } = useApp();
@@ -450,6 +451,23 @@ export function SearchDialog() {
             </>
           )}
         </div>
+        ) : null}
+
+        {currentUser ? (
+          <div className="spotlight-footer">
+            <span className="spotlight-footer-hint">Нет в списке?</span>
+            <button
+              type="button"
+              className="spotlight-manual-btn"
+              onClick={() => {
+                closeSearch();
+                setAddMovieState({ open: true, stage: "form" });
+              }}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>Добавить вручную</span>
+            </button>
+          </div>
         ) : null}
       </div>
     </div>
