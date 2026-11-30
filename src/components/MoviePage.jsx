@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, RefreshCw, Star, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
-import { formatDate, formatRuntime, getAverageRating, getUserLabel } from "../lib/utils";
+import {
+  clampRating,
+  formatDate,
+  formatRuntime,
+  getAverageRating,
+  getTodayInputValue,
+  getUserLabel,
+  readImageFileAsDataUrl
+} from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
@@ -89,12 +97,13 @@ export function MoviePage() {
     selectedMovieId,
     closeMoviePage,
     setRatingMovieId,
-    setEditMovieId,
     setAuthOpen,
+    saveMovie,
     deleteMovie,
     deleteRating,
     markMovieWatched,
-    refreshMovieFromTmdb
+    refreshMovieFromTmdb,
+    showToast
   } = useApp();
 
   const movie = movies.find((m) => m.id === selectedMovieId) || null;
@@ -102,11 +111,104 @@ export function MoviePage() {
   const [extras, setExtras] = useState(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({
+    title: "",
+    originalTitle: "",
+    tmdbId: "",
+    year: "",
+    watchedOn: getTodayInputValue(),
+    genre: "",
+    director: "",
+    runtime: "",
+    status: "watched",
+    createdBy: "",
+    poster: "",
+    notes: ""
+  });
+  const [ratingsInput, setRatingsInput] = useState({});
+
+  const startEditing = () => {
+    if (!movie || !isAdmin) return;
+    setForm({
+      title: movie.title || "",
+      originalTitle: movie.originalTitle || "",
+      tmdbId: movie.tmdbId || "",
+      year: movie.year || "",
+      watchedOn: movie.watchedOn || getTodayInputValue(),
+      genre: movie.genre || "",
+      director: movie.director || "",
+      runtime: movie.runtime || "",
+      status: movie.status === "planned" ? "planned" : "watched",
+      createdBy: movie.createdBy || "",
+      poster: movie.poster || "",
+      notes: movie.notes || ""
+    });
+    const initialRatings = {};
+    users.forEach((u) => {
+      const val = movie.userRatings?.[u.id]?.value;
+      initialRatings[u.id] = val ? String(val) : "";
+    });
+    setRatingsInput(initialRatings);
+    setPosterFailed(false);
+    setEditing(true);
+  };
+
+  const handlePosterFileChange = async (e) => {
+    const file = e.currentTarget.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file, { maxWidth: 800, maxHeight: 1200, quality: 0.85 });
+      setPosterFailed(false);
+      setForm((prev) => ({ ...prev, poster: dataUrl }));
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Не удалось прочитать файл.", "error", "movieEdit");
+    }
+  };
+
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    if (!movie || !isAdmin) return;
+
+    const ratingsMap = new Map();
+    if (form.status !== "planned") {
+      for (const user of users) {
+        const raw = String(ratingsInput[user.id] || "").trim();
+        if (!raw) continue;
+        const normalized = clampRating(raw);
+        if (!normalized) {
+          showToast(`У оценки пользователя ${getUserLabel(user)} должен быть шаг 0.5 (от 0.5 до 10).`, "error", "rating");
+          return;
+        }
+        ratingsMap.set(user.id, {
+          userId: user.id,
+          userEmail: user.email,
+          userLabel: getUserLabel(user),
+          value: normalized
+        });
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      const ok = await saveMovie({
+        mode: "edit",
+        movieId: movie.id,
+        data: form,
+        ratingsMap
+      });
+      if (ok) setEditing(false);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     setPosterFailed(false);
     setExtras(null);
     setTrailerOpen(false);
+    setEditing(false);
 
     if (!movie || !tmdbSettings?.tmdbToken) return undefined;
 
@@ -160,7 +262,8 @@ export function MoviePage() {
   const proposerLabel = proposerUser ? getUserLabel(proposerUser) : movie.createdByLabel;
   const canDeletePlannedOwn = Boolean(planned && currentUser && movie.createdBy === currentUser.uid);
 
-  const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
+  const activePosterRaw = editing ? form.poster : movie.poster;
+  const posterUrl = activePosterRaw ? resolveTmdbPosterUrl(activePosterRaw, tmdbSettings) : "";
   const average = getAverageRating(movie);
   const currentUserRating = currentUser ? movie.userRatings?.[currentUser.uid]?.value : null;
   const ratingEntries = Object.entries(movie.userRatings || {}).sort(
@@ -191,9 +294,14 @@ export function MoviePage() {
     role: actor.character || ""
   }));
 
+  const WrapperTag = editing ? "form" : "article";
+
   return (
     <main className="board movie-board">
-      <article className="movie-page">
+      <WrapperTag
+        className={`movie-page${editing ? " is-editing" : ""}`}
+        onSubmit={editing ? handleEditSubmit : undefined}
+      >
         <div className="movie-hero-bleed">
           {extras?.backdrop ? (
             <div
@@ -207,121 +315,273 @@ export function MoviePage() {
 
           <div className="movie-page-wrap movie-hero-content">
             <div className="movie-hero-grid">
-              <div className={`poster-slot movie-hero-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
-                {posterUrl && !posterFailed ? (
-                  <img
-                    src={posterUrl}
-                    alt={`Постер: ${movie.title}`}
-                    onError={() => setPosterFailed(true)}
-                  />
-                ) : (
-                  <Film size={44} aria-hidden="true" />
-                )}
-              </div>
-
-              <div className="movie-hero-info">
-                <h1 className="movie-hero-title">{movie.title}</h1>
-
-                <div className="movie-hero-meta-row">
-                  <span className="movie-hero-meta-text">{metaParts.join(" • ")}</span>
+              <div className="movie-hero-poster-col">
+                <div className={`poster-slot movie-hero-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
+                  {posterUrl && !posterFailed ? (
+                    <img
+                      src={posterUrl}
+                      alt={`Постер: ${movie.title}`}
+                      onError={() => setPosterFailed(true)}
+                    />
+                  ) : (
+                    <Film size={44} aria-hidden="true" />
+                  )}
                 </div>
 
-                {movie.notes ? <p className="movie-hero-synopsis">{movie.notes}</p> : null}
+                {editing ? (
+                  <div className="movie-inline-poster-controls">
+                    <label className="movie-inline-upload-btn">
+                      <Upload size={13} aria-hidden="true" />
+                      <span>Загрузить фото</span>
+                      <input type="file" accept="image/*" hidden onChange={handlePosterFileChange} />
+                    </label>
+                    <input
+                      type="url"
+                      className="movie-inline-input movie-inline-poster-url"
+                      placeholder="Ссылка на постер..."
+                      value={form.poster}
+                      onChange={(e) => {
+                        setPosterFailed(false);
+                        setForm((p) => ({ ...p, poster: e.target.value }));
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </div>
 
-                <div className="movie-hero-actions">
-                  {planned && isAdmin ? (
+              {editing ? (
+                <div className="movie-hero-info movie-inline-edit-info">
+                  <input
+                    type="text"
+                    className="movie-inline-title-input"
+                    maxLength={80}
+                    required
+                    placeholder="Название фильма"
+                    value={form.title}
+                    onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+                  />
+
+                  <div className="movie-inline-fields-grid">
+                    <label className="movie-inline-field">
+                      <span>Статус</span>
+                      <select
+                        className="movie-inline-input"
+                        value={form.status}
+                        onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
+                      >
+                        <option value="watched">Просмотрен</option>
+                        <option value="planned">По плану</option>
+                      </select>
+                    </label>
+                    <label className="movie-inline-field">
+                      <span>Год</span>
+                      <input
+                        type="text"
+                        className="movie-inline-input"
+                        maxLength={4}
+                        placeholder="2024"
+                        value={form.year}
+                        onChange={(e) => setForm((p) => ({ ...p, year: e.target.value }))}
+                      />
+                    </label>
+                    <label className="movie-inline-field">
+                      <span>Длительность (мин)</span>
+                      <input
+                        type="text"
+                        className="movie-inline-input"
+                        maxLength={3}
+                        placeholder="120"
+                        value={form.runtime}
+                        onChange={(e) => setForm((p) => ({ ...p, runtime: e.target.value }))}
+                      />
+                    </label>
+                    <label className="movie-inline-field">
+                      <span>Жанр</span>
+                      <input
+                        type="text"
+                        className="movie-inline-input"
+                        maxLength={60}
+                        placeholder="драма, триллер"
+                        value={form.genre}
+                        onChange={(e) => setForm((p) => ({ ...p, genre: e.target.value }))}
+                      />
+                    </label>
+                    <label className="movie-inline-field">
+                      <span>Режиссёр</span>
+                      <input
+                        type="text"
+                        className="movie-inline-input"
+                        maxLength={80}
+                        placeholder="Кристофер Нолан"
+                        value={form.director}
+                        onChange={(e) => setForm((p) => ({ ...p, director: e.target.value }))}
+                      />
+                    </label>
+                    {form.status !== "planned" ? (
+                      <label className="movie-inline-field">
+                        <span>Дата просмотра</span>
+                        <input
+                          type="date"
+                          className="movie-inline-input"
+                          value={form.watchedOn}
+                          onChange={(e) => setForm((p) => ({ ...p, watchedOn: e.target.value }))}
+                        />
+                      </label>
+                    ) : null}
+                    <label className="movie-inline-field">
+                      <span>Кто предложил</span>
+                      <select
+                        className="movie-inline-input"
+                        value={form.createdBy}
+                        onChange={(e) => setForm((p) => ({ ...p, createdBy: e.target.value }))}
+                      >
+                        <option value="">Не указано</option>
+                        {users.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {getUserLabel(u)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <label className="movie-inline-field">
+                    <span>Описание</span>
+                    <textarea
+                      className="movie-inline-input movie-inline-textarea"
+                      rows={3}
+                      maxLength={800}
+                      placeholder="Краткое описание фильма..."
+                      value={form.notes}
+                      onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
+                    />
+                  </label>
+
+                  <div className="movie-hero-actions">
                     <button
                       className="movie-action-pill movie-action-pill-primary"
-                      type="button"
-                      onClick={() => void markMovieWatched(movie.id)}
+                      type="submit"
+                      disabled={submitting}
                     >
                       <Check size={15} aria-hidden="true" />
-                      <span>Отметить просмотренным</span>
+                      <span>{submitting ? "Сохранение..." : "Сохранить"}</span>
                     </button>
-                  ) : null}
-                  {extras?.trailer ? (
                     <button
                       className="movie-action-pill"
                       type="button"
-                      onClick={() => setTrailerOpen(true)}
+                      disabled={submitting}
+                      onClick={() => setEditing(false)}
                     >
-                      <Play size={14} fill="currentColor" aria-hidden="true" />
-                      <span>Трейлер</span>
+                      <X size={15} aria-hidden="true" />
+                      <span>Отмена</span>
                     </button>
-                  ) : null}
-                  {isAdmin ? (
-                    <>
-                      <button
-                        className="movie-action-pill"
-                        type="button"
-                        onClick={() => setEditMovieId(movie.id)}
-                      >
-                        <Pencil size={14} aria-hidden="true" />
-                        <span>Редактировать</span>
-                      </button>
-                      <button
-                        className="movie-action-pill"
-                        type="button"
-                        disabled={refreshing}
-                        onClick={async () => {
-                          setRefreshing(true);
-                          try {
-                            await refreshMovieFromTmdb(movie.id);
-                          } finally {
-                            setRefreshing(false);
-                          }
-                        }}
-                      >
-                        <RefreshCw size={14} className={refreshing ? "spin-icon" : undefined} aria-hidden="true" />
-                        <span>{refreshing ? "Обновление..." : "Обновить"}</span>
-                      </button>
-                    </>
-                  ) : null}
-                  {movie.tmdbId ? (
-                    <a
-                      className="movie-action-pill"
-                      href={`https://www.themoviedb.org/movie/${encodeURIComponent(movie.tmdbId)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <span>TMDB</span>
-                      <ExternalLink size={14} aria-hidden="true" />
-                    </a>
-                  ) : null}
-                  {isAdmin || canDeletePlannedOwn ? (
-                    <button
-                      className="movie-action-pill"
-                      type="button"
-                      onClick={() => void deleteMovie(movie.id)}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                      <span>Удалить</span>
-                    </button>
-                  ) : null}
+                  </div>
                 </div>
+              ) : (
+                <div className="movie-hero-info">
+                  <h1 className="movie-hero-title">{movie.title}</h1>
 
-                <div className="movie-hero-credits">
-                  {!planned && movie.watchedOn ? (
-                    <span>
-                      Просмотрено: <strong>{formatDate(movie.watchedOn)}</strong>
-                    </span>
-                  ) : null}
-                  {proposerLabel ? (
-                    <span>
-                      Предложил:{" "}
-                      {currentUser && movie.createdBy ? (
-                        <UserHoverCard userId={movie.createdBy} user={proposerUser} fallbackLabel={proposerLabel}>
-                          <button type="button" className="movie-credit-link">
-                            {proposerLabel}
-                          </button>
-                        </UserHoverCard>
-                      ) : (
-                        <strong>{currentUser ? proposerLabel : "Участник клуба"}</strong>
-                      )}
-                    </span>
-                  ) : null}
+                  <div className="movie-hero-meta-row">
+                    <span className="movie-hero-meta-text">{metaParts.join(" • ")}</span>
+                  </div>
+
+                  {movie.notes ? <p className="movie-hero-synopsis">{movie.notes}</p> : null}
+
+                  <div className="movie-hero-actions">
+                    {planned && isAdmin ? (
+                      <button
+                        className="movie-action-pill movie-action-pill-primary"
+                        type="button"
+                        onClick={() => void markMovieWatched(movie.id)}
+                      >
+                        <Check size={15} aria-hidden="true" />
+                        <span>Отметить просмотренным</span>
+                      </button>
+                    ) : null}
+                    {extras?.trailer ? (
+                      <button
+                        className="movie-action-pill"
+                        type="button"
+                        onClick={() => setTrailerOpen(true)}
+                      >
+                        <Play size={14} fill="currentColor" aria-hidden="true" />
+                        <span>Трейлер</span>
+                      </button>
+                    ) : null}
+                    {isAdmin ? (
+                      <>
+                        <button
+                          className="movie-action-pill"
+                          type="button"
+                          onClick={startEditing}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                          <span>Редактировать</span>
+                        </button>
+                        <button
+                          className="movie-action-pill"
+                          type="button"
+                          disabled={refreshing}
+                          onClick={async () => {
+                            setRefreshing(true);
+                            try {
+                              await refreshMovieFromTmdb(movie.id);
+                            } finally {
+                              setRefreshing(false);
+                            }
+                          }}
+                        >
+                          <RefreshCw size={14} className={refreshing ? "spin-icon" : undefined} aria-hidden="true" />
+                          <span>{refreshing ? "Обновление..." : "Обновить"}</span>
+                        </button>
+                      </>
+                    ) : null}
+                    {movie.tmdbId ? (
+                      <a
+                        className="movie-action-pill"
+                        href={`https://www.themoviedb.org/movie/${encodeURIComponent(movie.tmdbId)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span>TMDB</span>
+                        <ExternalLink size={14} aria-hidden="true" />
+                      </a>
+                    ) : null}
+                    {isAdmin || canDeletePlannedOwn ? (
+                      <button
+                        className="movie-action-pill"
+                        type="button"
+                        onClick={() => void deleteMovie(movie.id)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                        <span>Удалить</span>
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="movie-hero-credits">
+                    {!planned && movie.watchedOn ? (
+                      <span>
+                        Просмотрено: <strong>{formatDate(movie.watchedOn)}</strong>
+                      </span>
+                    ) : null}
+                    {proposerLabel ? (
+                      <span>
+                        Предложил:{" "}
+                        {currentUser && movie.createdBy ? (
+                          <UserHoverCard userId={movie.createdBy} user={proposerUser} fallbackLabel={proposerLabel}>
+                            <button type="button" className="movie-credit-link">
+                              {proposerLabel}
+                            </button>
+                          </UserHoverCard>
+                        ) : (
+                          <strong>{currentUser ? proposerLabel : "Участник клуба"}</strong>
+                        )}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="movie-hero-side">
                 {planned ? (
@@ -386,7 +646,39 @@ export function MoviePage() {
             </section>
           ) : null}
 
-          {!planned ? (
+          {editing && form.status !== "planned" ? (
+            <section className="movie-clean-section">
+              <div className="movie-section-head">
+                <h2 className="movie-section-title">Оценки участников</h2>
+                <span className="movie-section-count">Шаг 0.5 (от 0.5 до 10)</span>
+              </div>
+              <div className="movie-ratings-row">
+                {users.map((user) => (
+                  <div key={user.id} className="movie-rating-chip movie-rating-chip-edit">
+                    <span className="movie-rating-chip-user">
+                      <UserAvatar user={user} size="xs" />
+                      <strong>{getUserLabel(user)}</strong>
+                    </span>
+                    <input
+                      type="number"
+                      className="movie-inline-score-input"
+                      min="0.5"
+                      max="10"
+                      step="0.5"
+                      placeholder="—"
+                      value={ratingsInput[user.id] ?? ""}
+                      onChange={(e) =>
+                        setRatingsInput((prev) => ({
+                          ...prev,
+                          [user.id]: e.target.value
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : !planned ? (
             <section className="movie-clean-section">
               <div className="movie-section-head">
                 <h2 className="movie-section-title">Оценки участников</h2>
@@ -446,7 +738,7 @@ export function MoviePage() {
             </section>
           ) : null}
         </div>
-      </article>
+      </WrapperTag>
 
       <ModalDialog open={Boolean(trailerOpen && extras?.trailer)} onClose={() => setTrailerOpen(false)}>
         <div className="dialog-card modal-shell trailer-modal-shell">

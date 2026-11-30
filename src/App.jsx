@@ -8,7 +8,6 @@ import { ProfilePage } from "./components/ProfilePage";
 import { PersonPage } from "./components/PersonPage";
 import { AuthDialog } from "./components/AuthDialog";
 import { MovieFormDialog } from "./components/MovieFormDialog";
-import { EditMovieDialog } from "./components/EditMovieDialog";
 import { RatingDialog } from "./components/RatingDialog";
 import { FilterDialog } from "./components/FilterDialog";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -72,7 +71,6 @@ function AppShell() {
 
       <AuthDialog />
       <MovieFormDialog />
-      <EditMovieDialog />
       <RatingDialog />
       <FilterDialog />
       <SettingsDialog />

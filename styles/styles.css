@@ -5797,3 +5797,148 @@ label span {
 :root[data-theme="light"] .spotlight-manual-btn:hover {
   background: rgba(17, 24, 39, 0.1);
 }
+
+/* ── MoviePage Inline Edit Mode ────────────────────── */
+.movie-hero-poster-col {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  align-content: start;
+}
+
+.movie-inline-poster-controls {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.movie-inline-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.movie-inline-upload-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.movie-inline-edit-info {
+  gap: 14px;
+}
+
+.movie-inline-title-input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-md);
+  background: rgba(16, 16, 20, 0.65);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding: 8px 14px;
+  outline: none;
+}
+
+.movie-inline-title-input:focus {
+  border-color: var(--accent);
+}
+
+.movie-inline-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 10px 12px;
+}
+
+.movie-inline-field {
+  display: grid;
+  gap: 5px;
+}
+
+.movie-inline-field > span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.movie-inline-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-md);
+  background: rgba(16, 16, 20, 0.65);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  padding: 8px 11px;
+  outline: none;
+}
+
+.movie-inline-input:focus {
+  border-color: var(--accent);
+}
+
+.movie-inline-poster-url {
+  font-size: 0.78rem;
+  padding: 6px 10px;
+}
+
+.movie-inline-textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.5;
+}
+
+.movie-inline-score-input {
+  width: 68px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 4px 8px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.movie-inline-score-input:focus {
+  border-color: var(--accent);
+}
+
+:root[data-theme="light"] .movie-inline-field > span {
+  color: var(--muted);
+}
+
+:root[data-theme="light"] .movie-inline-title-input,
+:root[data-theme="light"] .movie-inline-input {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(17, 24, 39, 0.14);
+  color: var(--text);
+}
+
+:root[data-theme="light"] .movie-inline-upload-btn {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(17, 24, 39, 0.16);
+  color: var(--text);
+}
+
+:root[data-theme="light"] .movie-inline-score-input {
+  background: rgba(17, 24, 39, 0.05);
+}
