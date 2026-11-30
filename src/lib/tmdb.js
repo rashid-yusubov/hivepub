@@ -178,6 +178,39 @@ export async function searchTmdbMovies(query, settings, onProxyUsed) {
     }));
 }
 
+export async function searchTmdbMulti(query, settings, onProxyUsed) {
+  const url = new URL(`${TMDB_API_BASE}/search/multi`);
+  url.searchParams.set("query", query);
+  url.searchParams.set("language", settings.tmdbLanguage || "ru-RU");
+  url.searchParams.set("include_adult", "false");
+  url.searchParams.set("page", "1");
+
+  const data = await fetchTmdbJson(url, settings, onProxyUsed);
+  const results = Array.isArray(data.results) ? data.results : [];
+
+  const movies = results
+    .filter((item) => item && item.id && item.media_type === "movie")
+    .slice(0, 6)
+    .map((movie) => ({
+      id: String(movie.id),
+      title: movie.title || movie.original_title || "Без названия",
+      year: movie.release_date ? movie.release_date.slice(0, 4) : "",
+      poster: movie.poster_path ? getTmdbImageUrl(movie.poster_path, settings, "w185") : ""
+    }));
+
+  const people = results
+    .filter((item) => item && item.id && item.media_type === "person" && item.name)
+    .slice(0, 5)
+    .map((person) => ({
+      id: String(person.id),
+      name: person.name,
+      department: person.known_for_department || "",
+      profile: person.profile_path ? getTmdbImageUrl(person.profile_path, settings, "w185") : ""
+    }));
+
+  return { movies, people };
+}
+
 export async function fetchTmdbMovieDetails(movieId, settings, onProxyUsed) {
   const url = new URL(`${TMDB_API_BASE}/movie/${movieId}`);
   url.searchParams.set("language", settings.tmdbLanguage || "ru-RU");

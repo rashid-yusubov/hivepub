@@ -12,6 +12,7 @@ import { EditMovieDialog } from "./components/EditMovieDialog";
 import { RatingDialog } from "./components/RatingDialog";
 import { FilterDialog } from "./components/FilterDialog";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { SearchDialog } from "./components/SearchDialog";
 import { ToastRegion } from "./components/ToastRegion";
 
 function AppShell() {
@@ -27,6 +28,7 @@ function AppShell() {
     activeTab,
     searchQuery,
     filterOpen,
+    commandSearchOpen,
     settingsState
   } = useApp();
 
@@ -38,7 +40,7 @@ function AppShell() {
   }, []);
 
   const hasOpenModal = Boolean(
-    authOpen || addMovieState.open || editMovieId || ratingMovieId || filterOpen || settingsState.open
+    authOpen || addMovieState.open || editMovieId || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
   );
 
   useEffect(() => {
@@ -74,6 +76,7 @@ function AppShell() {
       <RatingDialog />
       <FilterDialog />
       <SettingsDialog />
+      <SearchDialog />
       <ToastRegion />
     </>
   );

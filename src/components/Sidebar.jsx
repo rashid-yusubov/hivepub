@@ -16,6 +16,7 @@ export function Sidebar() {
     setSearchQuery,
     setAuthOpen,
     setSettingsState,
+    setCommandSearchOpen,
     closeMoviePage,
     openProfilePage,
     closeProfilePage,
@@ -130,37 +131,19 @@ export function Sidebar() {
             </button>
           </div>
 
-          <label className="search-field sidebar-search" onClick={handleSearchClick} title="Поиск">
+          <button
+            className="search-field sidebar-search sidebar-search-trigger"
+            type="button"
+            title="Поиск (Ctrl+K)"
+            onClick={() => {
+              setMobileOpen(false);
+              setCommandSearchOpen(true);
+            }}
+          >
             <Search size={18} className="sidebar-search-icon" aria-hidden="true" />
-            <span className="sr-only">Поиск фильма</span>
-            <input
-              ref={searchInputRef}
-              id="search-input"
-              name="movie-search"
-              type="text"
-              inputMode="search"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              placeholder="Поиск..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery ? (
-              <button
-                className="search-clear"
-                type="button"
-                aria-label="Очистить поиск"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSearchQuery("");
-                  searchInputRef.current?.focus();
-                }}
-              >
-                <X size={15} />
-              </button>
-            ) : null}
-          </label>
+            <span className="sidebar-search-placeholder">Поиск...</span>
+            <kbd className="sidebar-search-kbd">Ctrl K</kbd>
+          </button>
 
           <nav className="sidebar-nav" aria-label="Разделы">
             <div className="sidebar-group">

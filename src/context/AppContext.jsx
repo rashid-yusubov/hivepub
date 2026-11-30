@@ -141,6 +141,7 @@ export function AppProvider({ children }) {
   const [selectedProfileId, setSelectedProfileId] = useState(() => parseProfileIdFromHash());
   const [selectedPersonId, setSelectedPersonId] = useState(() => parsePersonIdFromHash());
   const [filterOpen, setFilterOpen] = useState(false);
+  const [commandSearchOpen, setCommandSearchOpen] = useState(false);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -956,6 +957,8 @@ export function AppProvider({ children }) {
     closePersonPage,
     filterOpen,
     setFilterOpen,
+    commandSearchOpen,
+    setCommandSearchOpen,
     settingsState,
     setSettingsState,
     theme,
@@ -977,7 +980,7 @@ export function AppProvider({ children }) {
     currentUser, currentRole, isAdmin, authReady, users, movies, tmdbSettings, updateTmdbSettings,
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
     resetFilters, toast, showToast, clearToast, authOpen, addMovieState, editMovieId, ratingMovieId,
-    selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
+    selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, commandSearchOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
     markMovieWatched, refreshMovieFromTmdb, refreshAllMissingMoviesFromTmdb, saveRating, deleteRating, saveProfile, exportMoviesJson
   ]);
 
