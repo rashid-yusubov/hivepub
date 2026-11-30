@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Film, Play, Plus, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Film, Play, Plus, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
@@ -381,14 +381,27 @@ export function HomePage() {
           />
           <div className="trailer-modal-body">
             {trailerOpen && activeExtras?.trailer ? (
-              <div className="trailer-modal-frame">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeExtras.trailer.key)}?autoplay=1&rel=0`}
-                  title={activeExtras.trailer.name}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+              <>
+                <div className="trailer-modal-frame">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${encodeURIComponent(activeExtras.trailer.key)}?autoplay=1&rel=0`}
+                    title={activeExtras.trailer.name}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <div className="trailer-modal-footer">
+                  <a
+                    className="movie-action-pill"
+                    href={`https://www.youtube.com/watch?v=${encodeURIComponent(activeExtras.trailer.key)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>Открыть на YouTube</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </>
             ) : null}
           </div>
         </div>

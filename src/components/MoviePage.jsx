@@ -750,14 +750,27 @@ export function MoviePage() {
           />
           <div className="trailer-modal-body">
             {trailerOpen && extras?.trailer ? (
-              <div className="trailer-modal-frame">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(extras.trailer.key)}?autoplay=1&rel=0`}
-                  title={extras.trailer.name}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+              <>
+                <div className="trailer-modal-frame">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${encodeURIComponent(extras.trailer.key)}?autoplay=1&rel=0`}
+                    title={extras.trailer.name}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <div className="trailer-modal-footer">
+                  <a
+                    className="movie-action-pill"
+                    href={`https://www.youtube.com/watch?v=${encodeURIComponent(extras.trailer.key)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>Открыть на YouTube</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </>
             ) : null}
           </div>
         </div>
