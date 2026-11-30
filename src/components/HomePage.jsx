@@ -142,11 +142,11 @@ export function HomePage() {
   return (
     <main className="board home-board">
       <div className="home-page-wrap">
-        <section className="home-hero-section" aria-label="Фильмы по плану">
+        <section className="home-hero-section" aria-label="К просмотру">
           {!activeMovie ? (
             <div className="home-hero-empty">
-              <span className="planned-pill">По плану</span>
-              <h1>Список планов пока пуст</h1>
+              <span className="planned-pill">К просмотру</span>
+              <h1>Список к просмотру пока пуст</h1>
               <p>Предложите фильм, чтобы выбрать, что посмотреть следующим на встрече клуба.</p>
               <button
                 className="button button-primary"
@@ -222,7 +222,7 @@ export function HomePage() {
 
                 <div className="home-slider-copy">
                   <div className="home-slider-badges">
-                    <span className="planned-pill">По плану</span>
+                    <span className="planned-pill">К просмотру</span>
                     {plannedMovies.length > 1 ? (
                       <span className="home-slider-counter">
                         {safeIndex + 1} из {plannedMovies.length}
@@ -299,7 +299,7 @@ export function HomePage() {
               </div>
 
               {plannedMovies.length > 1 ? (
-                <div className="home-slider-dots" role="tablist" aria-label="Выбор фильма по плану">
+                <div className="home-slider-dots" role="tablist" aria-label="Выбор фильма к просмотру">
                   {plannedMovies.map((item, idx) => (
                     <button
                       key={item.id}

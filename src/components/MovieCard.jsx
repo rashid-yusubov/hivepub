@@ -87,7 +87,7 @@ export function MovieCard({ movie }) {
 
         <div className="movie-side">
           {planned ? (
-            <div className="planned-pill">По плану</div>
+            <div className="planned-pill">К просмотру</div>
           ) : (
             <>
               <div className="score-pill">{average.toFixed(1)}</div>

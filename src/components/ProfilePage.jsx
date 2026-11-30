@@ -412,7 +412,7 @@ export function ProfilePage() {
                   <ProfileMovieTile
                     key={movie.id}
                     movie={movie}
-                    badgeText={isPlanned ? "По плану" : avg > 0 ? avg.toFixed(1) : ""}
+                    badgeText={isPlanned ? "К просмотру" : avg > 0 ? avg.toFixed(1) : ""}
                     badgeAccent={!isPlanned && avg > 0}
                     tmdbSettings={tmdbSettings}
                     onOpen={openMoviePage}

@@ -125,7 +125,7 @@ export function MovieList() {
         <div className="panel-heading">
           <div>
             <h1 id="collection-title" className="panel-title">
-              {isPlannedTab ? "Фильмы по плану" : "Просмотренные фильмы"}
+              {isPlannedTab ? "К просмотру" : "Просмотренные фильмы"}
             </h1>
           </div>
           {currentUser && isPlannedTab ? (
@@ -198,7 +198,7 @@ export function MovieList() {
               <h3>
                 {movies.some((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"))
                   ? "Ничего не найдено"
-                  : (isPlannedTab ? "В планах пока пусто" : "Пока нет фильмов")}
+                  : (isPlannedTab ? "Список к просмотру пока пуст" : "Пока нет фильмов")}
               </h3>
               <p>
                 {movies.some((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"))

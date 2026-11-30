@@ -329,7 +329,7 @@ export function SearchDialog() {
                         </div>
                         <span className={`spotlight-badge${!isPlanned && avg > 0 ? " is-accent" : ""}`}>
                           {isPlanned ? (
-                            "По плану"
+                            "К просмотру"
                           ) : avg > 0 ? (
                             <>
                               <Star size={11} fill="currentColor" aria-hidden="true" />

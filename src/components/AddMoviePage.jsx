@@ -157,7 +157,7 @@ export function AddMoviePage() {
                         value={form.status}
                         onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
                       >
-                        <option value="planned">По плану</option>
+                        <option value="planned">К просмотру</option>
                         <option value="watched">Просмотрен</option>
                       </select>
                     </label>

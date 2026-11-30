@@ -188,11 +188,11 @@ export function Sidebar() {
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "planned"}
-                  title="По плану"
+                  title="К просмотру"
                   onClick={() => handleTabSelect("planned")}
                 >
                   <Bookmark size={18} className="sidebar-item-icon" aria-hidden="true" />
-                  <span className="sidebar-item-label">По плану</span>
+                  <span className="sidebar-item-label">К просмотру</span>
                   <span className="sidebar-item-count">{plannedCount}</span>
                 </button>
               </div>

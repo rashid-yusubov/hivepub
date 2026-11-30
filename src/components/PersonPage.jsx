@@ -24,7 +24,7 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
   const posterUrl = credit.poster ? resolveTmdbPosterUrl(credit.poster, tmdbSettings) : "";
   const badgeScore = clubMovie
     ? clubMovie.status === "planned"
-      ? "По плану"
+      ? "К просмотру"
       : getAverageRating(clubMovie).toFixed(1)
     : credit.voteAverage > 0
       ? credit.voteAverage.toFixed(1)
@@ -45,7 +45,7 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
         )}
         {badgeScore ? (
           <span className={`profile-movie-badge${clubMovie && clubMovie.status !== "planned" ? " is-accent" : ""}`}>
-            {badgeScore !== "По плану" ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
+            {badgeScore !== "К просмотру" ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
             <span>{badgeScore}</span>
           </span>
         ) : null}

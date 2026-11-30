@@ -271,7 +271,7 @@ export function MoviePage() {
   );
   const runtimeLabel = formatRuntime(movie.runtime);
   const metaParts = [
-    planned ? "По плану" : "Фильм",
+    planned ? "К просмотру" : "Фильм",
     movie.genre || null,
     movie.year || null,
     runtimeLabel || null
@@ -370,7 +370,7 @@ export function MoviePage() {
                         onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
                       >
                         <option value="watched">Просмотрен</option>
-                        <option value="planned">По плану</option>
+                        <option value="planned">К просмотру</option>
                       </select>
                     </label>
                     <label className="movie-inline-field">
@@ -585,7 +585,7 @@ export function MoviePage() {
 
               <div className="movie-hero-side">
                 {planned ? (
-                  <div className="planned-pill">По плану</div>
+                  <div className="planned-pill">К просмотру</div>
                 ) : (
                   <>
                     <div className="movie-hero-avg-card">
