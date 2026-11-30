@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
 import { MovieList } from "./components/MovieList";
+import { HomePage } from "./components/HomePage";
 import { MoviePage } from "./components/MoviePage";
 import { ProfilePage } from "./components/ProfilePage";
 import { PersonPage } from "./components/PersonPage";
@@ -23,6 +24,8 @@ function AppShell() {
     selectedMovieId,
     selectedProfileId,
     selectedPersonId,
+    activeTab,
+    searchQuery,
     filterOpen,
     settingsState
   } = useApp();
@@ -52,7 +55,17 @@ function AppShell() {
 
       <div id="app-shell" className="page-shell">
         <Sidebar />
-        {selectedMovieId ? <MoviePage /> : selectedPersonId ? <PersonPage /> : selectedProfileId ? <ProfilePage /> : <MovieList />}
+        {selectedMovieId ? (
+          <MoviePage />
+        ) : selectedPersonId ? (
+          <PersonPage />
+        ) : selectedProfileId ? (
+          <ProfilePage />
+        ) : activeTab === "home" && !searchQuery.trim() ? (
+          <HomePage />
+        ) : (
+          <MovieList />
+        )}
       </div>
 
       <AuthDialog />

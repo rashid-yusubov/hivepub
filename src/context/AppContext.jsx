@@ -113,7 +113,7 @@ export function AppProvider({ children }) {
     tmdbLastProxyUsed: false
   });
 
-  const [activeTab, setActiveTabState] = useState("watched");
+  const [activeTab, setActiveTabState] = useState("home");
   const [searchQuery, setSearchQueryState] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 12;
@@ -522,7 +522,7 @@ export function AppProvider({ children }) {
   }, [showToast]);
 
   const setActiveTab = useCallback((tab) => {
-    setActiveTabState(tab === "planned" ? "planned" : "watched");
+    setActiveTabState(tab === "planned" || tab === "watched" ? tab : "home");
     setCurrentPage(1);
   }, []);
 
