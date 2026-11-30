@@ -90,21 +90,18 @@ export function ProfilePage() {
   const isOwnProfile = Boolean(currentUser && targetUid === currentUser.uid);
   const profileUser = matchedUser || (isOwnProfile ? currentUser : null);
 
-  const { ratedMovies, proposedMovies, averageScore, topGenre, distribution, maxDistCount } = useMemo(() => {
+  const { ratedMovies, proposedMovies, averageScore, topGenre } = useMemo(() => {
     if (!targetUid) {
       return {
         ratedMovies: [],
         proposedMovies: [],
         averageScore: 0,
-        topGenre: "",
-        distribution: Array.from({ length: 10 }, (_, idx) => ({ score: idx + 1, count: 0 })),
-        maxDistCount: 0
+        topGenre: ""
       };
     }
 
     const rated = [];
     const proposed = [];
-    const buckets = Array.from({ length: 10 }, (_, idx) => ({ score: idx + 1, count: 0 }));
 
     for (const movie of movies) {
       if (movie.createdBy === targetUid) {
@@ -114,8 +111,6 @@ export function ProfilePage() {
       if (movie.status !== "planned" && userRating && Number(userRating.value) > 0) {
         const val = Number(userRating.value);
         rated.push({ movie, rating: val, ratedAt: userRating.updatedAt || movie.watchedOn || "" });
-        const bucketIdx = Math.min(9, Math.max(0, Math.round(val) - 1));
-        buckets[bucketIdx].count += 1;
       }
     }
 
@@ -123,15 +118,12 @@ export function ProfilePage() {
     proposed.sort((a, b) => String(b.watchedOn || "").localeCompare(String(a.watchedOn || "")));
 
     const avg = rated.length ? rated.reduce((sum, item) => sum + item.rating, 0) / rated.length : 0;
-    const maxCount = buckets.reduce((max, b) => Math.max(max, b.count), 0);
 
     return {
       ratedMovies: rated,
       proposedMovies: proposed,
       averageScore: avg,
-      topGenre: getTopGenre(rated, proposed),
-      distribution: buckets,
-      maxDistCount: maxCount
+      topGenre: getTopGenre(rated, proposed)
     };
   }, [movies, targetUid]);
 
@@ -344,34 +336,6 @@ export function ProfilePage() {
             </strong>
           </div>
         </section>
-
-        {ratedMovies.length > 0 ? (
-          <section className="profile-section">
-            <div className="movie-section-head">
-              <h2 className="movie-section-title">Распределение оценок</h2>
-              <span className="movie-section-count">Всего: {ratedMovies.length}</span>
-            </div>
-            <div className="profile-dist-card">
-              <div className="profile-dist-bars">
-                {distribution.map((item) => {
-                  const pct = maxDistCount > 0 ? Math.round((item.count / maxDistCount) * 100) : 0;
-                  return (
-                    <div key={item.score} className="profile-dist-col" title={`${item.score}: ${item.count}`}>
-                      <span className="profile-dist-count">{item.count > 0 ? item.count : ""}</span>
-                      <div className="profile-dist-track">
-                        <div
-                          className={`profile-dist-fill${item.count === 0 ? " is-empty" : ""}`}
-                          style={{ height: `${item.count > 0 ? Math.max(10, pct) : 4}%` }}
-                        />
-                      </div>
-                      <span className="profile-dist-label">{item.score}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        ) : null}
 
         <section className="profile-section">
           <div className="movie-section-head">
