@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Film, Play, Plus, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
-import { formatDate, formatRuntime, getAverageRating, getUserLabel } from "../lib/utils";
+import { formatDate, formatRuntime, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
@@ -26,7 +26,7 @@ function RecentMovieTile({ movie, tmdbSettings, onOpen }) {
           <Film size={28} aria-hidden="true" />
         )}
         {avg > 0 ? (
-          <span className="profile-movie-badge is-accent">
+          <span className={`profile-movie-badge ${getRatingToneClass(avg)}`}>
             <Star size={11} fill="currentColor" aria-hidden="true" />
             <span>{avg.toFixed(1)}</span>
           </span>

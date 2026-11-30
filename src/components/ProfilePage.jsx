@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Calendar, Check, Film, Pencil, Star, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
-import { formatAccountCreationDate, getAverageRating, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
+import { formatAccountCreationDate, getAverageRating, getRatingToneClass, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 
 function getTopGenre(ratedMovies, proposedMovies) {
@@ -30,7 +30,7 @@ function getTopGenre(ratedMovies, proposedMovies) {
   return bestGenre;
 }
 
-function ProfileMovieTile({ movie, badgeText, badgeAccent = false, tmdbSettings, onOpen }) {
+function ProfileMovieTile({ movie, badgeText, ratingValue = 0, tmdbSettings, onOpen }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
 
@@ -48,8 +48,8 @@ function ProfileMovieTile({ movie, badgeText, badgeAccent = false, tmdbSettings,
           <Film size={26} aria-hidden="true" />
         )}
         {badgeText ? (
-          <span className={`profile-movie-badge${badgeAccent ? " is-accent" : ""}`}>
-            {badgeAccent ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
+          <span className={`profile-movie-badge ${ratingValue > 0 ? getRatingToneClass(ratingValue) : ""}`}>
+            {ratingValue > 0 ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
             <span>{badgeText}</span>
           </span>
         ) : null}
@@ -321,7 +321,7 @@ export function ProfilePage() {
           </div>
           <div className="profile-stat-card">
             <span className="profile-stat-label">Средняя оценка</span>
-            <strong className="profile-stat-value profile-stat-accent">
+            <strong className={`profile-stat-value ${ratedMovies.length ? getRatingToneClass(averageScore) : ""}`}>
               {ratedMovies.length ? averageScore.toFixed(1) : "—"}
             </strong>
           </div>
@@ -351,7 +351,7 @@ export function ProfilePage() {
                   key={movie.id}
                   movie={movie}
                   badgeText={rating.toFixed(1)}
-                  badgeAccent
+                  ratingValue={rating}
                   tmdbSettings={tmdbSettings}
                   onOpen={openMoviePage}
                 />
@@ -377,7 +377,7 @@ export function ProfilePage() {
                     key={movie.id}
                     movie={movie}
                     badgeText={isPlanned ? "К просмотру" : avg > 0 ? avg.toFixed(1) : ""}
-                    badgeAccent={!isPlanned && avg > 0}
+                    ratingValue={!isPlanned && avg > 0 ? avg : 0}
                     tmdbSettings={tmdbSettings}
                     onOpen={openMoviePage}
                   />

@@ -7,6 +7,7 @@ import {
   formatDate,
   formatRuntime,
   getAverageRating,
+  getRatingToneClass,
   getTodayInputValue,
   getUserLabel,
   readImageFileAsDataUrl
@@ -589,7 +590,7 @@ export function MoviePage() {
                 ) : (
                   <>
                     <div className="movie-hero-avg-card">
-                      <div className="score-pill movie-hero-avg-pill">{average.toFixed(1)}</div>
+                      <div className={`score-pill movie-hero-avg-pill ${getRatingToneClass(average)}`}>{average.toFixed(1)}</div>
                       <span className="movie-hero-avg-label">Средняя оценка</span>
                       <span className="movie-hero-avg-count">Оценок: {ratingEntries.length}</span>
                       <button
@@ -710,7 +711,7 @@ export function MoviePage() {
                             <strong>{label}</strong>
                           </span>
                           <span className="movie-rating-chip-right">
-                            <span className="movie-rating-chip-score">
+                            <span className={`movie-rating-chip-score ${getRatingToneClass(item.value)}`}>
                               <Star size={11} fill="currentColor" aria-hidden="true" />
                               <span>{Number(item.value || 0).toFixed(1)}</span>
                             </span>

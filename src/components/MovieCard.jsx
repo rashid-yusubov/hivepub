@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
-import { formatDate, formatRuntime, getAllRatings, getAverageRating, getUserLabel } from "../lib/utils";
+import { formatDate, formatRuntime, getAllRatings, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
@@ -90,7 +90,7 @@ export function MovieCard({ movie }) {
             <div className="planned-pill">К просмотру</div>
           ) : (
             <>
-              <div className="score-pill">{average.toFixed(1)}</div>
+              <div className={`score-pill ${getRatingToneClass(average)}`}>{average.toFixed(1)}</div>
               <div className="rate-user-actions">
                 <button
                   className="button button-secondary rate-button"

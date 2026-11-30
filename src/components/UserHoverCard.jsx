@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { getUserLabel } from "../lib/utils";
+import { getRatingToneClass, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 
 export function UserHoverCard({ userId, user, fallbackLabel = "", className = "", children }) {
@@ -103,7 +103,7 @@ export function UserHoverCard({ userId, user, fallbackLabel = "", className = ""
               <span>Оценок</span>
             </div>
             <div className="user-hover-stat">
-              <strong className="user-hover-stat-avg">
+              <strong className={`user-hover-stat-avg ${stats.ratedCount ? getRatingToneClass(stats.avgScore) : ""}`}>
                 {stats.ratedCount ? (
                   <>
                     <Star size={12} fill="currentColor" aria-hidden="true" />

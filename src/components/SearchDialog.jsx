@@ -8,7 +8,7 @@ import {
   saveRecentLookupQuery,
   searchTmdbMulti
 } from "../lib/tmdb";
-import { getAverageRating, getUserLabel } from "../lib/utils";
+import { getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 
 function getDepartmentLabel(dept) {
@@ -327,7 +327,7 @@ export function SearchDialog() {
                           <strong>{movie.title}</strong>
                           <span>{[movie.year, movie.director || movie.genre].filter(Boolean).join(" • ")}</span>
                         </div>
-                        <span className={`spotlight-badge${!isPlanned && avg > 0 ? " is-accent" : ""}`}>
+                        <span className={`spotlight-badge ${!isPlanned && avg > 0 ? getRatingToneClass(avg) : ""}`}>
                           {isPlanned ? (
                             "К просмотру"
                           ) : avg > 0 ? (

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Calendar, Film, MapPin, Star, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbPersonPageData, resolveTmdbPosterUrl } from "../lib/tmdb";
-import { formatDate, getAverageRating } from "../lib/utils";
+import { formatDate, getAverageRating, getRatingToneClass } from "../lib/utils";
 
 function getDepartmentLabel(department) {
   switch (department) {
@@ -22,13 +22,12 @@ function getDepartmentLabel(department) {
 function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = credit.poster ? resolveTmdbPosterUrl(credit.poster, tmdbSettings) : "";
+  const numericRating = clubMovie
+    ? (clubMovie.status === "planned" ? 0 : getAverageRating(clubMovie))
+    : (credit.voteAverage > 0 ? credit.voteAverage : 0);
   const badgeScore = clubMovie
-    ? clubMovie.status === "planned"
-      ? "К просмотру"
-      : getAverageRating(clubMovie).toFixed(1)
-    : credit.voteAverage > 0
-      ? credit.voteAverage.toFixed(1)
-      : "";
+    ? (clubMovie.status === "planned" ? "К просмотру" : numericRating.toFixed(1))
+    : (credit.voteAverage > 0 ? credit.voteAverage.toFixed(1) : "");
 
   const content = (
     <>
@@ -44,7 +43,7 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
           <Film size={26} aria-hidden="true" />
         )}
         {badgeScore ? (
-          <span className={`profile-movie-badge${clubMovie && clubMovie.status !== "planned" ? " is-accent" : ""}`}>
+          <span className={`profile-movie-badge ${numericRating > 0 ? getRatingToneClass(numericRating) : ""}`}>
             {badgeScore !== "К просмотру" ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
             <span>{badgeScore}</span>
           </span>

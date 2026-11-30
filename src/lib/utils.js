@@ -173,3 +173,20 @@ export function clampRating(value) {
   const normalized = Math.min(10, Math.max(1, number));
   return Number.isInteger(normalized * 2) ? normalized : 0;
 }
+
+export function getRatingToneClass(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) {
+    return "";
+  }
+  if (num >= 9) {
+    return "rating-tone-gold";
+  }
+  if (num >= 7) {
+    return "rating-tone-green";
+  }
+  if (num >= 5) {
+    return "rating-tone-mid";
+  }
+  return "rating-tone-low";
+}
