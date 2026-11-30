@@ -247,21 +247,6 @@ export async function fetchTmdbMoviePageExtras(movieId, settings, onProxyUsed) {
 
   const movie = await fetchTmdbJson(url, settings, onProxyUsed);
 
-  const directors = Array.isArray(movie.credits?.crew)
-    ? movie.credits.crew
-        .filter((person) => person?.job === "Director" && person?.name)
-        .reduce((acc, person) => {
-          if (!acc.some((item) => item.id === person.id || item.name === person.name)) {
-            acc.push({
-              id: person.id,
-              name: person.name,
-              profile: person.profile_path ? getTmdbImageUrl(person.profile_path, settings, "w185") : ""
-            });
-          }
-          return acc;
-        }, [])
-    : [];
-
   const cast = Array.isArray(movie.credits?.cast)
     ? movie.credits.cast
         .filter((person) => person && person.name)
@@ -280,53 +265,9 @@ export async function fetchTmdbMoviePageExtras(movieId, settings, onProxyUsed) {
     backdrop: movie.backdrop_path ? getTmdbImageUrl(movie.backdrop_path, settings, "w1280") : "",
     tagline: movie.tagline || "",
     voteAverage: Number(movie.vote_average || 0),
-    directors,
     cast,
     trailer
   };
-}
-
-const personDetailsCache = new Map();
-
-export async function fetchTmdbPersonDetails(personId, settings, onProxyUsed) {
-  const numericId = Number(personId);
-  if (!Number.isFinite(numericId) || numericId <= 0 || !settings?.tmdbToken) {
-    return null;
-  }
-
-  const lang = settings.tmdbLanguage || "ru-RU";
-  const cacheKey = `${numericId}:${lang}`;
-  if (personDetailsCache.has(cacheKey)) {
-    return personDetailsCache.get(cacheKey);
-  }
-
-  const url = new URL(`${TMDB_API_BASE}/person/${numericId}`);
-  url.searchParams.set("language", lang);
-
-  const person = await fetchTmdbJson(url, settings, onProxyUsed);
-  let biography = String(person.biography || "").trim();
-
-  if (!biography && lang !== "en-US") {
-    try {
-      const enUrl = new URL(`${TMDB_API_BASE}/person/${numericId}`);
-      enUrl.searchParams.set("language", "en-US");
-      const enPerson = await fetchTmdbJson(enUrl, settings, onProxyUsed);
-      biography = String(enPerson.biography || "").trim();
-    } catch {
-      // Ignore fallback error
-    }
-  }
-
-  const result = {
-    id: person.id,
-    birthday: person.birthday || "",
-    deathday: person.deathday || "",
-    placeOfBirth: person.place_of_birth || "",
-    biography
-  };
-
-  personDetailsCache.set(cacheKey, result);
-  return result;
 }
 
 export function getRecentLookupQueries() {

@@ -1,76 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, Star, Trash2, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { fetchTmdbMoviePageExtras, fetchTmdbPersonDetails, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
+import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 
-function CastCard({ person, tmdbSettings, onProxyUsed }) {
+function CastCard({ person }) {
   const [hovered, setHovered] = useState(false);
   const [popupPos, setPopupPos] = useState("above"); // "above" | "below"
-  const [details, setDetails] = useState(null);
-  const [loading, setLoading] = useState(false);
   const cardRef = useRef(null);
-  const hoverTimerRef = useRef(null);
-
-  const numericId = Number(person.id);
-  const canFetchDetails = Number.isFinite(numericId) && numericId > 0 && Boolean(tmdbSettings?.tmdbToken);
-
-  useEffect(() => {
-    setDetails(null);
-    setLoading(false);
-  }, [person.id]);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    };
-  }, []);
 
   function handleMouseEnter() {
     if (cardRef.current) {
       const rect = cardRef.current.getBoundingClientRect();
-      setPopupPos(rect.top < 320 ? "below" : "above");
+      // show below if not enough space above (200px popup height)
+      setPopupPos(rect.top < 220 ? "below" : "above");
     }
     setHovered(true);
-
-    if (canFetchDetails && !details && !loading) {
-      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = setTimeout(async () => {
-        setLoading(true);
-        try {
-          const data = await fetchTmdbPersonDetails(numericId, tmdbSettings, onProxyUsed);
-          if (data) setDetails(data);
-        } catch {
-          // Ignore non-critical person fetch errors
-        } finally {
-          setLoading(false);
-        }
-      }, 140);
-    }
   }
-
-  function handleMouseLeave() {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    setHovered(false);
-  }
-
-  const birthLabel = details?.birthday
-    ? details.deathday
-      ? `${formatDate(details.birthday)} — ${formatDate(details.deathday)}`
-      : formatDate(details.birthday)
-    : "";
 
   return (
     <div
       ref={cardRef}
       className={`movie-cast-card${hovered ? " cast-card-hovered" : ""}`}
       onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseLeave={() => setHovered(false)}
     >
       <div className="movie-cast-photo">
         {person.profile ? (
@@ -86,30 +41,17 @@ function CastCard({ person, tmdbSettings, onProxyUsed }) {
 
       {hovered && (
         <div className={`cast-popup cast-popup-${popupPos}`}>
-          <div className="cast-popup-header">
-            <div className="cast-popup-photo">
-              {person.profile ? (
-                <img src={person.profile} alt={person.name} />
-              ) : (
-                <span>{person.name.slice(0, 1).toUpperCase()}</span>
-              )}
-            </div>
-            <div className="cast-popup-info">
-              <strong className="cast-popup-name">{person.name}</strong>
-              {person.role ? <span className="cast-popup-role">{person.role}</span> : null}
-              {birthLabel ? <span className="cast-popup-birth">{birthLabel}</span> : null}
-            </div>
+          <div className="cast-popup-photo">
+            {person.profile ? (
+              <img src={person.profile} alt={person.name} />
+            ) : (
+              <span>{person.name.slice(0, 1).toUpperCase()}</span>
+            )}
           </div>
-
-          {loading ? (
-            <div className="cast-popup-divider">
-              <span className="cast-popup-loading">Загрузка...</span>
-            </div>
-          ) : details?.biography ? (
-            <div className="cast-popup-divider">
-              <p className="cast-popup-bio">{details.biography}</p>
-            </div>
-          ) : null}
+          <div className="cast-popup-info">
+            <strong className="cast-popup-name">{person.name}</strong>
+            {person.role ? <span className="cast-popup-role">{person.role}</span> : null}
+          </div>
         </div>
       )}
     </div>
@@ -375,14 +317,7 @@ export function MoviePage() {
               </div>
               <div className="movie-cast-grid">
                 {directorCards.map((director) => (
-                  <CastCard
-                    key={director.id}
-                    person={director}
-                    tmdbSettings={tmdbSettings}
-                    onProxyUsed={(usedProxy) =>
-                      setTmdbSettings((prev) => ({ ...prev, tmdbLastProxyUsed: usedProxy }))
-                    }
-                  />
+                  <CastCard key={director.id} person={director} />
                 ))}
               </div>
             </section>
@@ -396,14 +331,7 @@ export function MoviePage() {
               </div>
               <div className="movie-cast-grid">
                 {castCards.map((actor) => (
-                  <CastCard
-                    key={actor.id}
-                    person={actor}
-                    tmdbSettings={tmdbSettings}
-                    onProxyUsed={(usedProxy) =>
-                      setTmdbSettings((prev) => ({ ...prev, tmdbLastProxyUsed: usedProxy }))
-                    }
-                  />
+                  <CastCard key={actor.id} person={actor} />
                 ))}
               </div>
             </section>
