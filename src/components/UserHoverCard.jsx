@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getRatingToneClass, getUserLabel } from "../lib/utils";
@@ -83,45 +84,48 @@ export function UserHoverCard({ userId, user, fallbackLabel = "", className = ""
     >
       {children}
 
-      {hovered ? (
-        <div
-          className={`user-hover-popup user-hover-popup-${coords.placement}`}
-          style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
-          role="tooltip"
-        >
-          <div className="user-hover-head">
-            <UserAvatar user={resolvedUser} size="lg" />
-            <div className="user-hover-identity">
-              <strong className="user-hover-name">{displayName}</strong>
-              <span className="user-hover-role">{roleLabel}</span>
-            </div>
-          </div>
+      {hovered && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className={`user-hover-popup user-hover-popup-${coords.placement}`}
+              style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
+              role="tooltip"
+            >
+              <div className="user-hover-head">
+                <UserAvatar user={resolvedUser} size="lg" />
+                <div className="user-hover-identity">
+                  <strong className="user-hover-name">{displayName}</strong>
+                  <span className="user-hover-role">{roleLabel}</span>
+                </div>
+              </div>
 
-          <div className="user-hover-stats">
-            <div className="user-hover-stat">
-              <strong>{stats.ratedCount}</strong>
-              <span>Оценок</span>
-            </div>
-            <div className="user-hover-stat">
-              <strong className={`user-hover-stat-avg ${stats.ratedCount ? getRatingToneClass(stats.avgScore) : ""}`}>
-                {stats.ratedCount ? (
-                  <>
-                    <Star size={12} fill="currentColor" aria-hidden="true" />
-                    <span>{stats.avgScore.toFixed(1)}</span>
-                  </>
-                ) : (
-                  "—"
-                )}
-              </strong>
-              <span>Средняя</span>
-            </div>
-            <div className="user-hover-stat">
-              <strong>{stats.proposedCount}</strong>
-              <span>Предложено</span>
-            </div>
-          </div>
-        </div>
-      ) : null}
+              <div className="user-hover-stats">
+                <div className="user-hover-stat">
+                  <strong>{stats.ratedCount}</strong>
+                  <span>Оценок</span>
+                </div>
+                <div className="user-hover-stat">
+                  <strong className={`user-hover-stat-avg ${stats.ratedCount ? getRatingToneClass(stats.avgScore) : ""}`}>
+                    {stats.ratedCount ? (
+                      <>
+                        <Star size={12} fill="currentColor" aria-hidden="true" />
+                        <span>{stats.avgScore.toFixed(1)}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </strong>
+                  <span>Средняя</span>
+                </div>
+                <div className="user-hover-stat">
+                  <strong>{stats.proposedCount}</strong>
+                  <span>Предложено</span>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </span>
   );
 }
