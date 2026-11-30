@@ -6116,3 +6116,125 @@ label span {
 :root[data-theme="light"] .user-hover-stat-avg.rating-tone-gold {
   color: #b45309 !important;
 }
+
+/* ── Profile Section Filters ───────────────────────── */
+.profile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+}
+
+.profile-filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.profile-filter-select {
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.profile-filter-select:hover,
+.profile-filter-select:focus {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.profile-filter-select option {
+  background: #1b1b1f;
+  color: #ffffff;
+}
+
+.profile-filter-reset {
+  appearance: none;
+  border: 1px solid rgba(229, 9, 20, 0.3);
+  border-radius: 999px;
+  background: rgba(229, 9, 20, 0.12);
+  color: #ff6b72;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.profile-filter-reset:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.profile-status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.profile-status-pill {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.profile-status-pill:hover {
+  color: var(--text);
+}
+
+.profile-status-pill.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+:root[data-theme="light"] .profile-filter-select {
+  background: #f9fafb;
+}
+
+:root[data-theme="light"] .profile-filter-select:hover,
+:root[data-theme="light"] .profile-filter-select:focus {
+  background: #f3f4f6;
+  border-color: rgba(17, 24, 39, 0.22);
+}
+
+:root[data-theme="light"] .profile-filter-select option {
+  background: #ffffff;
+  color: #111827;
+}
+
+:root[data-theme="light"] .profile-filter-reset {
+  color: #c81e28;
+}
+
+:root[data-theme="light"] .profile-status-pills {
+  background: #f9fafb;
+}
+
+:root[data-theme="light"] .profile-status-pill.is-active {
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.12);
+}

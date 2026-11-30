@@ -80,9 +80,17 @@ export function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ displayName: "", email: "", photoURL: "" });
+  const [ratedSort, setRatedSort] = useState("rating-desc");
+  const [ratingBucket, setRatingBucket] = useState("all");
+  const [genreFilter, setGenreFilter] = useState("all");
+  const [proposedStatus, setProposedStatus] = useState("all");
 
   useEffect(() => {
     setEditing(false);
+    setRatedSort("rating-desc");
+    setRatingBucket("all");
+    setGenreFilter("all");
+    setProposedStatus("all");
   }, [selectedProfileId]);
 
   const targetUid = selectedProfileId === "me" ? currentUser?.uid || "" : selectedProfileId || "";
@@ -126,6 +134,58 @@ export function ProfilePage() {
       topGenre: getTopGenre(rated, proposed)
     };
   }, [movies, targetUid]);
+
+  const availableGenres = useMemo(() => {
+    const set = new Set();
+    for (const { movie } of ratedMovies) {
+      if (!movie?.genre) continue;
+      for (const raw of movie.genre.split(",")) {
+        const g = raw.trim();
+        if (g) set.add(g);
+      }
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, "ru"));
+  }, [ratedMovies]);
+
+  const filteredRatedMovies = useMemo(() => {
+    return ratedMovies
+      .filter(({ movie, rating }) => {
+        if (ratingBucket === "gold" && rating < 9) return false;
+        if (ratingBucket === "green" && (rating < 7 || rating >= 9)) return false;
+        if (ratingBucket === "mid" && (rating < 5 || rating >= 7)) return false;
+        if (ratingBucket === "low" && rating >= 5) return false;
+        if (genreFilter !== "all") {
+          const genres = String(movie.genre || "")
+            .split(",")
+            .map((g) => g.trim().toLowerCase());
+          if (!genres.includes(genreFilter.toLowerCase())) return false;
+        }
+        return true;
+      })
+      .slice()
+      .sort((a, b) => {
+        switch (ratedSort) {
+          case "rating-asc":
+            return a.rating - b.rating || String(b.movie.watchedOn || "").localeCompare(String(a.movie.watchedOn || ""));
+          case "watched-desc":
+            return String(b.movie.watchedOn || "").localeCompare(String(a.movie.watchedOn || ""));
+          case "year-desc":
+            return Number(b.movie.year || 0) - Number(a.movie.year || 0);
+          case "title-asc":
+            return String(a.movie.title || "").localeCompare(String(b.movie.title || ""), "ru");
+          case "rating-desc":
+          default:
+            return b.rating - a.rating || String(b.movie.watchedOn || "").localeCompare(String(a.movie.watchedOn || ""));
+        }
+      });
+  }, [ratedMovies, ratingBucket, genreFilter, ratedSort]);
+
+  const filteredProposedMovies = useMemo(() => {
+    if (proposedStatus === "all") return proposedMovies;
+    return proposedMovies.filter((m) =>
+      proposedStatus === "planned" ? m.status === "planned" : m.status !== "planned"
+    );
+  }, [proposedMovies, proposedStatus]);
 
   if (!currentUser || !profileUser) {
     const needsAuth = !currentUser;
@@ -338,15 +398,79 @@ export function ProfilePage() {
         </section>
 
         <section className="profile-section">
-          <div className="movie-section-head">
-            <h2 className="movie-section-title">Оценённые фильмы</h2>
-            <span className="movie-section-count">{ratedMovies.length}</span>
+          <div className="profile-section-head">
+            <div className="movie-section-head">
+              <h2 className="movie-section-title">Оценённые фильмы</h2>
+              <span className="movie-section-count">
+                {filteredRatedMovies.length !== ratedMovies.length
+                  ? `${filteredRatedMovies.length} из ${ratedMovies.length}`
+                  : ratedMovies.length}
+              </span>
+            </div>
+            {ratedMovies.length > 0 ? (
+              <div className="profile-filters-bar">
+                <select
+                  className="profile-filter-select"
+                  aria-label="Сортировка оценённых фильмов"
+                  value={ratedSort}
+                  onChange={(e) => setRatedSort(e.target.value)}
+                >
+                  <option value="rating-desc">По оценке ↓</option>
+                  <option value="rating-asc">По оценке ↑</option>
+                  <option value="watched-desc">Сначала новые</option>
+                  <option value="year-desc">По году выхода</option>
+                  <option value="title-asc">По названию</option>
+                </select>
+                <select
+                  className="profile-filter-select"
+                  aria-label="Фильтр по оценке"
+                  value={ratingBucket}
+                  onChange={(e) => setRatingBucket(e.target.value)}
+                >
+                  <option value="all">Все оценки</option>
+                  <option value="gold">9+ (Золотые)</option>
+                  <option value="green">7 – 8.9</option>
+                  <option value="mid">5 – 6.9</option>
+                  <option value="low">Ниже 5</option>
+                </select>
+                {availableGenres.length > 0 ? (
+                  <select
+                    className="profile-filter-select"
+                    aria-label="Фильтр по жанру"
+                    value={genreFilter}
+                    onChange={(e) => setGenreFilter(e.target.value)}
+                  >
+                    <option value="all">Все жанры</option>
+                    {availableGenres.map((genre) => (
+                      <option key={genre} value={genre}>
+                        {genre}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                {(ratingBucket !== "all" || genreFilter !== "all" || ratedSort !== "rating-desc") ? (
+                  <button
+                    type="button"
+                    className="profile-filter-reset"
+                    onClick={() => {
+                      setRatedSort("rating-desc");
+                      setRatingBucket("all");
+                      setGenreFilter("all");
+                    }}
+                  >
+                    Сбросить
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           {!ratedMovies.length ? (
             <p className="panel-hint">Пользователь ещё не оценил ни одного фильма.</p>
+          ) : !filteredRatedMovies.length ? (
+            <p className="panel-hint">Нет фильмов по выбранным фильтрам.</p>
           ) : (
             <div className="profile-movies-grid">
-              {ratedMovies.map(({ movie, rating }) => (
+              {filteredRatedMovies.map(({ movie, rating }) => (
                 <ProfileMovieTile
                   key={movie.id}
                   movie={movie}
@@ -361,15 +485,43 @@ export function ProfilePage() {
         </section>
 
         <section className="profile-section">
-          <div className="movie-section-head">
-            <h2 className="movie-section-title">Предложенные фильмы</h2>
-            <span className="movie-section-count">{proposedMovies.length}</span>
+          <div className="profile-section-head">
+            <div className="movie-section-head">
+              <h2 className="movie-section-title">Предложенные фильмы</h2>
+              <span className="movie-section-count">
+                {filteredProposedMovies.length !== proposedMovies.length
+                  ? `${filteredProposedMovies.length} из ${proposedMovies.length}`
+                  : proposedMovies.length}
+              </span>
+            </div>
+            {proposedMovies.length > 0 ? (
+              <div className="profile-status-pills" role="tablist" aria-label="Статус предложенных фильмов">
+                {[
+                  { id: "all", label: "Все" },
+                  { id: "watched", label: "Просмотренные" },
+                  { id: "planned", label: "К просмотру" }
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={proposedStatus === opt.id}
+                    className={`profile-status-pill${proposedStatus === opt.id ? " is-active" : ""}`}
+                    onClick={() => setProposedStatus(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
           {!proposedMovies.length ? (
             <p className="panel-hint">Пользователь пока не предлагал фильмы.</p>
+          ) : !filteredProposedMovies.length ? (
+            <p className="panel-hint">Нет фильмов с таким статусом.</p>
           ) : (
             <div className="profile-movies-grid">
-              {proposedMovies.map((movie) => {
+              {filteredProposedMovies.map((movie) => {
                 const isPlanned = movie.status === "planned";
                 const avg = isPlanned ? 0 : getAverageRating(movie);
                 return (
