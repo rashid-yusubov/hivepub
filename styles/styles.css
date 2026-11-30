@@ -5942,3 +5942,35 @@ label span {
 :root[data-theme="light"] .movie-inline-score-input {
   background: rgba(17, 24, 39, 0.05);
 }
+
+/* ── Profile Inline Edit ───────────────────────────── */
+.profile-hero-edit {
+  align-items: flex-start;
+}
+
+.profile-edit-avatar-col {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.profile-edit-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.profile-edit-fields {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+
+:root[data-theme="light"] .profile-hero-edit .movie-inline-field > span {
+  color: var(--muted);
+}

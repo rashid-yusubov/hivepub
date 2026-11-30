@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
-import { Calendar, Film, Pencil, Star } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Calendar, Check, Film, Pencil, Star, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
-import { formatAccountCreationDate, formatDate, getAverageRating, getUserLabel } from "../lib/utils";
+import { formatAccountCreationDate, getAverageRating, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
 
 function getTopGenre(ratedMovies, proposedMovies) {
@@ -72,9 +72,18 @@ export function ProfilePage() {
     selectedProfileId,
     closeProfilePage,
     openMoviePage,
-    setSettingsState,
+    saveProfile,
+    showToast,
     setAuthOpen
   } = useApp();
+
+  const [editing, setEditing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({ displayName: "", email: "", photoURL: "" });
+
+  useEffect(() => {
+    setEditing(false);
+  }, [selectedProfileId]);
 
   const targetUid = selectedProfileId === "me" ? currentUser?.uid || "" : selectedProfileId || "";
   const matchedUser = targetUid ? users.find((u) => u.id === targetUid) || null : null;
@@ -160,35 +169,158 @@ export function ProfilePage() {
     ? formatAccountCreationDate(currentUser.metadata.creationTime)
     : "";
 
+  const startEditing = () => {
+    if (!isOwnProfile || !currentUser) return;
+    setForm({
+      displayName: currentUser.displayName || profileUser.displayName || "",
+      email: currentUser.email || profileUser.email || "",
+      photoURL: currentUser.photoURL || profileUser.photoURL || ""
+    });
+    setEditing(true);
+  };
+
+  const handleAvatarFile = async (e) => {
+    const file = e.currentTarget.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file, { maxWidth: 256, maxHeight: 256, quality: 0.82 });
+      setForm((prev) => ({ ...prev, photoURL: dataUrl }));
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Не удалось прочитать файл.", "error", "profile");
+    }
+  };
+
+  const handleProfileSubmit = async (e) => {
+    e.preventDefault();
+    if (!isOwnProfile) return;
+    setSubmitting(true);
+    try {
+      const ok = await saveProfile({
+        displayName: form.displayName.trim(),
+        email: form.email,
+        photoURL: form.photoURL.trim()
+      });
+      if (ok) setEditing(false);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <main className="board profile-board">
       <div className="profile-page-wrap">
-        <section className="profile-hero">
-          <UserAvatar user={profileUser} size="xl" className="profile-hero-avatar" />
-          <div className="profile-hero-info">
-            <div className="profile-hero-title-row">
-              <h1 className="profile-hero-name">{displayName}</h1>
-              <span className="profile-role-badge">{roleLabel}</span>
-            </div>
-            {showEmail ? <p className="profile-hero-email">{profileUser.email}</p> : null}
-            {createdLabel ? (
-              <div className="profile-hero-meta">
-                <Calendar size={14} aria-hidden="true" />
-                <span>В клубе с {createdLabel}</span>
+        {editing && isOwnProfile ? (
+          <form className="profile-hero profile-hero-edit" onSubmit={handleProfileSubmit}>
+            <div className="profile-edit-avatar-col">
+              <UserAvatar
+                user={{ ...profileUser, photoURL: form.photoURL }}
+                size="xl"
+                className="profile-hero-avatar"
+              />
+              <div className="profile-edit-avatar-actions">
+                <label className="movie-inline-upload-btn">
+                  <Upload size={13} aria-hidden="true" />
+                  <span>Сменить фото</span>
+                  <input type="file" accept="image/*" hidden onChange={handleAvatarFile} />
+                </label>
+                {form.photoURL ? (
+                  <button
+                    type="button"
+                    className="movie-inline-upload-btn"
+                    onClick={() => setForm((p) => ({ ...p, photoURL: "" }))}
+                  >
+                    Убрать
+                  </button>
+                ) : null}
               </div>
+            </div>
+
+            <div className="profile-edit-fields">
+              <div className="movie-inline-fields-grid">
+                <label className="movie-inline-field">
+                  <span>Полное имя</span>
+                  <input
+                    type="text"
+                    className="movie-inline-input"
+                    maxLength={40}
+                    placeholder="Ваше имя"
+                    value={form.displayName}
+                    onChange={(e) => setForm((p) => ({ ...p, displayName: e.target.value }))}
+                  />
+                </label>
+                <label className="movie-inline-field">
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    className="movie-inline-input"
+                    autoComplete="email"
+                    required
+                    disabled={isAdmin}
+                    value={form.email}
+                    onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                  />
+                </label>
+                <label className="movie-inline-field">
+                  <span>Ссылка на аватар</span>
+                  <input
+                    type="url"
+                    className="movie-inline-input"
+                    placeholder="https://..."
+                    value={form.photoURL}
+                    onChange={(e) => setForm((p) => ({ ...p, photoURL: e.target.value }))}
+                  />
+                </label>
+              </div>
+
+              <div className="movie-hero-actions">
+                <button
+                  className="movie-action-pill movie-action-pill-primary"
+                  type="submit"
+                  disabled={submitting}
+                >
+                  <Check size={15} aria-hidden="true" />
+                  <span>{submitting ? "Сохранение..." : "Сохранить"}</span>
+                </button>
+                <button
+                  className="movie-action-pill"
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setEditing(false)}
+                >
+                  <X size={15} aria-hidden="true" />
+                  <span>Отмена</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        ) : (
+          <section className="profile-hero">
+            <UserAvatar user={profileUser} size="xl" className="profile-hero-avatar" />
+            <div className="profile-hero-info">
+              <div className="profile-hero-title-row">
+                <h1 className="profile-hero-name">{displayName}</h1>
+                <span className="profile-role-badge">{roleLabel}</span>
+              </div>
+              {showEmail ? <p className="profile-hero-email">{profileUser.email}</p> : null}
+              {createdLabel ? (
+                <div className="profile-hero-meta">
+                  <Calendar size={14} aria-hidden="true" />
+                  <span>В клубе с {createdLabel}</span>
+                </div>
+              ) : null}
+            </div>
+            {isOwnProfile ? (
+              <button
+                className="movie-action-pill profile-edit-btn"
+                type="button"
+                onClick={startEditing}
+              >
+                <Pencil size={14} aria-hidden="true" />
+                <span>Редактировать профиль</span>
+              </button>
             ) : null}
-          </div>
-          {isOwnProfile ? (
-            <button
-              className="movie-action-pill profile-edit-btn"
-              type="button"
-              onClick={() => setSettingsState({ open: true, section: "account" })}
-            >
-              <Pencil size={14} aria-hidden="true" />
-              <span>Редактировать профиль</span>
-            </button>
-          ) : null}
-        </section>
+          </section>
+        )}
 
         <section className="profile-stats-grid" aria-label="Статистика профиля">
           <div className="profile-stat-card">
