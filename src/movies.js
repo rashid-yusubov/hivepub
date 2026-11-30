@@ -16,10 +16,10 @@ import {
   writeBatch
 } from "./context.js";
 import { filterState } from "./context.js";
-import { compareValues, createEmptyState, escapeHtml, formatDate, getReadableError, getTodayInputValue, normalizeMovieTitle, readImageFileAsDataUrl } from "./utils.js";
+import { compareValues, createEmptyState, escapeHtml, formatDate, formatRuntime, getReadableError, getTodayInputValue, normalizeMovieTitle, readImageFileAsDataUrl } from "./utils.js";
 import { getMovieSearchResultsCount, matchesFilter, getSortDirectionMultiplier, populateYearInputs, renderFilterSummary, renderGenreOptions, resetFilterState } from "./filters.js";
 import { getAverageRating, getAllRatings, clampRating, openRatingDialog } from "./ratings.js";
-import { getUserAvatarMarkup, getUserLabel, isAdmin, setStatus } from "./ui.js";
+import { getCurrentUserLabel, getUserAvatarMarkup, getUserLabel, isAdmin, setStatus } from "./ui.js";
 import { resolveTmdbPosterUrl } from "./tmdb.js";
 
 let refreshAppDataCallback = async () => {};
@@ -37,8 +37,64 @@ export function configureMovies({ refreshAppData, openAuthDialog, openDialog }) 
   openDialogCallback = openDialog;
 }
 
+export function isPlannedMovie(movie) {
+  return movie?.status === "planned";
+}
+
+function getProposerInfo(movie) {
+  const user = movie?.createdBy
+    ? state.users.find((entry) => entry.id === movie.createdBy)
+    : null;
+
+  if (user) {
+    return {
+      user,
+      label: getUserLabel(user)
+    };
+  }
+
+  const fallbackLabel = String(movie?.createdByLabel || "").trim();
+  if (!fallbackLabel) {
+    return null;
+  }
+
+  return {
+    user: { displayName: fallbackLabel, email: fallbackLabel, photoURL: "" },
+    label: fallbackLabel
+  };
+}
+
+export function renderCollectionTabs() {
+  const plannedCount = state.movies.filter(isPlannedMovie).length;
+  const watchedCount = state.movies.length - plannedCount;
+  const isPlannedTab = state.activeTab === "planned";
+
+  if (elements.tabWatchedCount) {
+    elements.tabWatchedCount.textContent = String(watchedCount);
+  }
+  if (elements.tabPlannedCount) {
+    elements.tabPlannedCount.textContent = String(plannedCount);
+  }
+
+  elements.collectionTabs?.forEach((button) => {
+    const isActive = button.dataset.collectionTab === state.activeTab;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-selected", String(isActive));
+  });
+
+  if (elements.collectionTitle) {
+    elements.collectionTitle.textContent = isPlannedTab ? "Фильмы по плану" : "Просмотренные фильмы";
+  }
+
+  const addButtonLabel = elements.openAddMovie?.querySelector(".button-content > span:last-child");
+  if (addButtonLabel) {
+    addButtonLabel.textContent = isPlannedTab ? "Предложить фильм" : "Добавить фильм";
+  }
+}
+
 function updateDerivedUi() {
-  // Обновляем то, что зависит от списка фильмов (жанры, годы, счётчик по фильтрам)
+  // Обновляем то, что зависит от списка фильмов (вкладки, жанры, годы, счётчик по фильтрам)
+  renderCollectionTabs();
   populateYearInputs();
   renderGenreOptions();
   renderMovies();
@@ -113,9 +169,16 @@ export function startMoviesRealtime() {
       return {
         id: snapshotDoc.id,
         title: data.title || "",
+        originalTitle: data.originalTitle || "",
+        tmdbId: data.tmdbId || "",
+        status: data.status === "planned" ? "planned" : "watched",
+        createdBy: data.createdBy || "",
+        createdByLabel: data.createdByLabel || "",
         year: data.year || "",
         watchedOn: data.watchedOn || "",
         genre: data.genre || "",
+        director: data.director || "",
+        runtime: data.runtime || "",
         poster: data.poster || "",
         notes: data.notes || "",
         createdAt: data.createdAt || null,
@@ -181,9 +244,16 @@ export function loadMoviesFromCache() {
       .map((movie) => ({
         id: String(movie.id || ""),
         title: String(movie.title || ""),
+        originalTitle: String(movie.originalTitle || ""),
+        tmdbId: String(movie.tmdbId || ""),
+        status: movie.status === "planned" ? "planned" : "watched",
+        createdBy: String(movie.createdBy || ""),
+        createdByLabel: String(movie.createdByLabel || ""),
         year: String(movie.year || ""),
         watchedOn: String(movie.watchedOn || ""),
         genre: String(movie.genre || ""),
+        director: String(movie.director || ""),
+        runtime: String(movie.runtime || ""),
         poster: String(movie.poster || ""),
         notes: String(movie.notes || ""),
         createdAt: movie.createdAt || null,
@@ -207,33 +277,80 @@ function saveMoviesToCache(movies) {
 
 export function renderMovies() {
   elements.movieList.innerHTML = "";
+  renderCollectionTabs();
 
+  const isPlannedTab = state.activeTab === "planned";
+  const tabMovies = state.movies.filter((movie) => (isPlannedTab ? isPlannedMovie(movie) : !isPlannedMovie(movie)));
   const searchTerm = elements.searchInput.value.trim().toLowerCase();
-  const sortedMovies = [...state.movies]
+  const sortedMovies = tabMovies
     .filter((movie) => {
-      const haystack = `${movie.title} ${movie.genre || ""} ${movie.notes || ""}`.toLowerCase();
+      const proposer = getProposerInfo(movie);
+      const haystack = `${movie.title} ${movie.genre || ""} ${movie.notes || ""} ${proposer?.label || ""}`.toLowerCase();
       return haystack.includes(searchTerm);
     })
     .filter(matchesFilter)
     .sort(getMovieSorter(filterState.sortBy));
 
   if (!sortedMovies.length) {
-    const title = state.movies.length ? "Ничего не найдено" : "Пока нет фильмов";
-    const text = state.movies.length ? "Попробуйте изменить запрос." : "Авторизованный пользователь может добавить первый фильм.";
+    const title = tabMovies.length
+      ? "Ничего не найдено"
+      : (isPlannedTab ? "В планах пока пусто" : "Пока нет фильмов");
+    const text = tabMovies.length
+      ? "Попробуйте изменить запрос."
+      : (isPlannedTab
+        ? "Авторизованный пользователь может предложить первый фильм на вечер."
+        : "Авторизованный пользователь может добавить первый фильм.");
     elements.movieList.append(createEmptyState(title, text));
+    renderPagination(0);
     return;
   }
 
-  sortedMovies.forEach((movie) => {
+  const totalPages = Math.max(1, Math.ceil(sortedMovies.length / state.pageSize));
+  state.currentPage = Math.min(Math.max(1, state.currentPage), totalPages);
+  const startIndex = (state.currentPage - 1) * state.pageSize;
+  const pagedMovies = sortedMovies.slice(startIndex, startIndex + state.pageSize);
+
+  pagedMovies.forEach((movie) => {
     const card = document.createElement("article");
     card.className = "movie-card";
     card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `Подробнее о фильме «${movie.title}»`);
 
-    const average = getAverageRating(movie);
-    const totalRatings = getAllRatings(movie).length;
-    const currentUserRating = state.currentUser ? movie.userRatings?.[state.currentUser.uid]?.value : null;
-    const rateButtonLabel = currentUserRating ? "Изменить" : "Оценить";
-    const rateButtonMeta = currentUserRating ? `<span class="rate-user-pill">★ ${Number(currentUserRating).toFixed(1)}</span>` : "";
+    const planned = isPlannedMovie(movie);
+    const proposer = getProposerInfo(movie);
+    const proposerMarkup = proposer
+      ? `<div class="movie-proposer"><span class="movie-proposer-label">Предложил:</span><span class="user-inline">${getUserAvatarMarkup(proposer.user, "user-avatar-xs")}<span>${escapeHtml(proposer.label)}</span></span></div>`
+      : "";
+
+    let sideMarkup = "";
+    if (planned) {
+      sideMarkup = `
+        <div class="planned-pill">По плану</div>
+        ${state.currentUser ? `
+          <div class="rate-user-actions">
+            <button class="button button-secondary mark-watched-button" type="button">
+              <span class="button-content"><span class="button-icon" aria-hidden="true">✓</span><span>Посмотрели</span></span>
+            </button>
+          </div>
+        ` : ""}
+      `;
+    } else {
+      const average = getAverageRating(movie);
+      const currentUserRating = state.currentUser ? movie.userRatings?.[state.currentUser.uid]?.value : null;
+      const rateButtonLabel = currentUserRating ? "Изменить" : "Оценить";
+      const rateButtonMeta = currentUserRating ? `<span class="rate-user-pill">★ ${Number(currentUserRating).toFixed(1)}</span>` : "";
+      sideMarkup = `
+        <div class="score-pill">${average.toFixed(1)}</div>
+        <div class="rate-user-actions">
+          <button class="button button-secondary rate-button" type="button">
+            <span class="button-content"><span class="button-icon" aria-hidden="true">★</span><span>${rateButtonLabel}</span>${rateButtonMeta}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    const totalRatings = planned ? 0 : getAllRatings(movie).length;
 
     card.innerHTML = `
       ${renderPoster(movie)}
@@ -243,24 +360,31 @@ export function renderMovies() {
             <h3>${escapeHtml(movie.title)}</h3>
             ${movie.year ? `<span class="movie-year">${escapeHtml(movie.year)}</span>` : ""}
           </div>
-          <p class="movie-meta">${escapeHtml(formatMovieMeta(movie) || "Без жанра и даты")}${totalRatings ? ` • Оценок: ${totalRatings}` : ""}</p>
+          <p class="movie-meta">${escapeHtml(formatMovieMeta(movie) || "Без жанра")}${totalRatings ? ` • Оценок: ${totalRatings}` : ""}</p>
+          ${planned ? proposerMarkup : ""}
           <p class="movie-description">${escapeHtml(movie.notes || "Описание пока не добавлено.")}</p>
         </div>
         <div class="movie-side">
-          <div class="score-pill">${average.toFixed(1)}</div>
-          <div class="rate-user-actions">
-            <button class="button button-secondary rate-button" type="button">
-              <span class="button-content"><span class="button-icon" aria-hidden="true">★</span><span>${rateButtonLabel}</span>${rateButtonMeta}</span>
-            </button>
-          </div>
+          ${sideMarkup}
         </div>
       </div>
     `;
 
-    card.querySelector(".rate-button").addEventListener("click", (event) => {
-      event.stopPropagation();
-      openRatingDialog(movie.id);
-    });
+    const rateButton = card.querySelector(".rate-button");
+    if (rateButton) {
+      rateButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openRatingDialog(movie.id);
+      });
+    }
+
+    const watchedButton = card.querySelector(".mark-watched-button");
+    if (watchedButton) {
+      watchedButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void markMovieWatched(movie.id);
+      });
+    }
 
     applyPosterFallback(card);
 
@@ -274,6 +398,92 @@ export function renderMovies() {
 
     elements.movieList.append(card);
   });
+
+  renderPagination(totalPages);
+}
+
+function getPaginationItems(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+
+  if (left > 2) {
+    items.push("ellipsis-left");
+  }
+  for (let page = left; page <= right; page += 1) {
+    items.push(page);
+  }
+  if (right < totalPages - 1) {
+    items.push("ellipsis-right");
+  }
+  items.push(totalPages);
+  return items;
+}
+
+function renderPagination(totalPages) {
+  if (!elements.moviePagination) {
+    return;
+  }
+
+  elements.moviePagination.innerHTML = "";
+  if (totalPages <= 1) {
+    elements.moviePagination.hidden = true;
+    return;
+  }
+
+  elements.moviePagination.hidden = false;
+
+  const goToPage = (page) => {
+    state.currentPage = page;
+    renderMovies();
+    elements.collectionPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const prevButton = document.createElement("button");
+  prevButton.type = "button";
+  prevButton.className = "pagination-button pagination-nav";
+  prevButton.textContent = "← Назад";
+  prevButton.disabled = state.currentPage <= 1;
+  prevButton.addEventListener("click", () => goToPage(state.currentPage - 1));
+  elements.moviePagination.append(prevButton);
+
+  const pagesWrap = document.createElement("div");
+  pagesWrap.className = "pagination-pages";
+
+  getPaginationItems(state.currentPage, totalPages).forEach((item) => {
+    if (typeof item !== "number") {
+      const dots = document.createElement("span");
+      dots.className = "pagination-ellipsis";
+      dots.textContent = "…";
+      dots.setAttribute("aria-hidden", "true");
+      pagesWrap.append(dots);
+      return;
+    }
+
+    const pageButton = document.createElement("button");
+    pageButton.type = "button";
+    pageButton.className = `pagination-button${item === state.currentPage ? " is-active" : ""}`;
+    pageButton.textContent = String(item);
+    if (item === state.currentPage) {
+      pageButton.setAttribute("aria-current", "page");
+    }
+    pageButton.addEventListener("click", () => goToPage(item));
+    pagesWrap.append(pageButton);
+  });
+
+  elements.moviePagination.append(pagesWrap);
+
+  const nextButton = document.createElement("button");
+  nextButton.type = "button";
+  nextButton.className = "pagination-button pagination-nav";
+  nextButton.textContent = "Вперёд →";
+  nextButton.disabled = state.currentPage >= totalPages;
+  nextButton.addEventListener("click", () => goToPage(state.currentPage + 1));
+  elements.moviePagination.append(nextButton);
 }
 
 export function renderRatingFields(container) {
@@ -316,8 +526,47 @@ export async function handleEditMovieSubmit(event) {
   await saveMovieForm(event, editMovieRefs, { mode: "edit" });
 }
 
+export async function markMovieWatched(movieId) {
+  if (!state.currentUser) {
+    openAuthDialogCallback();
+    return;
+  }
+
+  const movie = state.movies.find((item) => item.id === movieId);
+  if (!movie) {
+    return;
+  }
+
+  const watchedOn = getTodayInputValue();
+
+  try {
+    await updateDoc(doc(db, "movies", movieId), {
+      status: "watched",
+      watchedOn,
+      updatedAt: serverTimestamp()
+    });
+
+    movie.status = "watched";
+    movie.watchedOn = watchedOn;
+    setStatus(`«${movie.title}» перенесён в просмотренные.`, "success", "movieAdd");
+    if (!moviesRealtimeStarted) {
+      await refreshAppDataCallback();
+    } else {
+      updateDerivedUi();
+    }
+    openRatingDialog(movieId);
+  } catch (error) {
+    setStatus(getReadableError(error), "error", "movieEdit");
+  }
+}
+
 export async function removeMovie(movieId) {
-  if (!isAdmin()) {
+  const movie = state.movies.find((item) => item.id === movieId);
+  const canDeletePlannedOwn = Boolean(
+    movie && isPlannedMovie(movie) && state.currentUser && movie.createdBy === state.currentUser.uid
+  );
+
+  if (!isAdmin() && !canDeletePlannedOwn) {
     return;
   }
 
@@ -363,6 +612,7 @@ export async function clearAllData() {
     resetMovieForm(editMovieRefs);
     resetFilterState({ closeDialog: false, rerender: false });
     elements.searchInput.value = "";
+    elements.clearSearch.hidden = true;
     setStatus("Все фильмы и оценки удалены.", "success", "delete");
     if (!moviesRealtimeStarted) {
       await refreshAppDataCallback();
@@ -372,8 +622,27 @@ export async function clearAllData() {
   }
 }
 
+export function setMovieFormMode(status = "watched") {
+  const isPlanned = status === "planned";
+  if (elements.movieStatus) {
+    elements.movieStatus.value = isPlanned ? "planned" : "watched";
+  }
+  if (elements.movieDateField) {
+    elements.movieDateField.hidden = isPlanned;
+  }
+  if (elements.movieRatingsSection) {
+    elements.movieRatingsSection.hidden = isPlanned;
+  }
+
+  const submitLabel = elements.movieSubmitButton?.querySelector(".button-content > span:last-child");
+  if (submitLabel) {
+    submitLabel.textContent = isPlanned ? "Добавить в план" : "Сохранить";
+  }
+}
+
 export function openMovieDialog() {
   resetMovieForm(addMovieRefs);
+  setMovieFormMode(state.activeTab === "planned" ? "planned" : "watched");
   setMovieDialogStage("search");
   openDialogCallback(elements.movieDialog);
   requestAnimationFrame(() => elements.movieLookupQuery.focus());
@@ -381,6 +650,7 @@ export function openMovieDialog() {
 
 export function openManualMovieDialog() {
   resetMovieForm(addMovieRefs);
+  setMovieFormMode(state.activeTab === "planned" ? "planned" : "watched");
   setMovieDialogStage("form");
   openDialogCallback(elements.movieDialog);
   requestAnimationFrame(() => elements.movieTitle.focus());
@@ -404,6 +674,15 @@ export function openDetailsDialog(movieId) {
     return;
   }
 
+  renderMovieDetailsInto(elements.detailsContent, movie, { isDialog: true });
+  openDialogCallback(elements.detailsDialog);
+}
+
+function renderMovieDetailsInto(container, movie, { isDialog = false } = {}) {
+  const planned = isPlannedMovie(movie);
+  const proposer = getProposerInfo(movie);
+  const canDeletePlannedOwn = Boolean(planned && state.currentUser && movie.createdBy === state.currentUser.uid);
+
   const namedRatings = Object.entries(movie.userRatings || {})
     .map(([userId, item]) => {
       const user = state.users.find((entry) => entry.id === userId);
@@ -414,86 +693,159 @@ export function openDetailsDialog(movieId) {
     })
     .join("");
 
-  const adminActions = isAdmin()
+  const editAction = isAdmin()
     ? `
       <button class="button button-secondary details-edit" type="button">
         <span class="button-content"><span class="button-icon" aria-hidden="true">✎</span><span>Редактировать</span></span>
       </button>
+    `
+    : "";
+  const deleteAction = (isAdmin() || canDeletePlannedOwn)
+    ? `
       <button class="ghost-link details-delete" type="button">
         <span class="button-content"><span class="button-icon" aria-hidden="true">⌫</span><span>Удалить фильм</span></span>
       </button>
     `
     : "";
-  const currentUserRating = state.currentUser ? movie.userRatings?.[state.currentUser.uid]?.value : null;
-  const detailsRateLabel = currentUserRating ? "Изменить" : "Оценить";
-  const detailsRateMeta = currentUserRating ? `<span class="rate-user-pill details-rate-pill">★ ${Number(currentUserRating).toFixed(1)}</span>` : "";
+  const tmdbLink = movie.tmdbId
+    ? `<a class="ghost-link details-tmdb-link" href="https://www.themoviedb.org/movie/${encodeURIComponent(movie.tmdbId)}" target="_blank" rel="noopener noreferrer">TMDB ↗</a>`
+    : "";
+  const originalTitleMarkup = movie.originalTitle && movie.originalTitle !== movie.title
+    ? `<p class="details-original-title">${escapeHtml(movie.originalTitle)}</p>`
+    : "";
+  const directorMarkup = movie.director
+    ? `<p class="details-director"><strong>Режиссёр:</strong> ${escapeHtml(movie.director)}</p>`
+    : "";
+  const proposerMarkup = proposer
+    ? `<p class="details-proposer"><strong>Предложил:</strong> <span class="user-inline">${getUserAvatarMarkup(proposer.user, "user-avatar-xs")}<span>${escapeHtml(proposer.label)}</span></span></p>`
+    : "";
 
-  elements.detailsContent.innerHTML = `
+  let primarySideMarkup = "";
+  if (planned) {
+    primarySideMarkup = `
+      <div class="details-score-block">
+        <div class="planned-pill details-planned-pill">По плану</div>
+      </div>
+      <div class="details-actions">
+        ${state.currentUser ? `
+          <button class="button button-primary details-mark-watched" type="button">
+            <span class="button-content"><span class="button-icon" aria-hidden="true">✓</span><span>Посмотрели</span></span>
+          </button>
+        ` : ""}
+        ${tmdbLink}
+        ${editAction}
+        ${deleteAction}
+      </div>
+    `;
+  } else {
+    const currentUserRating = state.currentUser ? movie.userRatings?.[state.currentUser.uid]?.value : null;
+    const detailsRateLabel = currentUserRating ? "Изменить" : "Оценить";
+    const detailsRateMeta = currentUserRating ? `<span class="rate-user-pill details-rate-pill">★ ${Number(currentUserRating).toFixed(1)}</span>` : "";
+    primarySideMarkup = `
+      <div class="details-score-block">
+        <div class="score-pill details-score-pill">${getAverageRating(movie).toFixed(1)}</div>
+      </div>
+      <div class="details-actions">
+        <div class="rate-user-actions">
+          <button class="button button-secondary details-rate" type="button">
+            <span class="button-content"><span class="button-icon" aria-hidden="true">★</span><span>${detailsRateLabel}</span>${detailsRateMeta}</span>
+          </button>
+        </div>
+        ${tmdbLink}
+        ${editAction}
+        ${deleteAction}
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
     <div class="details-layout">
       ${renderPoster(movie, "details-poster")}
       <div class="details-main">
         <div class="details-top">
           <div class="details-copy">
             <h3 class="details-title">${escapeHtml(movie.title)}${movie.year ? ` <span>(${escapeHtml(movie.year)})</span>` : ""}</h3>
+            ${originalTitleMarkup}
             <p class="details-subtitle">${escapeHtml(formatMovieMeta(movie) || "Без жанра и даты")}</p>
+            ${directorMarkup}
+            ${proposerMarkup}
             <p class="details-notes">${escapeHtml(movie.notes || "Описание пока не добавлено.")}</p>
           </div>
           <div class="details-side">
-            <div class="details-score-block">
-              <div class="score-pill details-score-pill">${getAverageRating(movie).toFixed(1)}</div>
-            </div>
-            <div class="details-actions">
-              <div class="rate-user-actions">
-                <button class="button button-secondary details-rate" type="button">
-                  <span class="button-content"><span class="button-icon" aria-hidden="true">★</span><span>${detailsRateLabel}</span>${detailsRateMeta}</span>
-                </button>
-              </div>
-              ${adminActions}
-            </div>
+            ${primarySideMarkup}
           </div>
         </div>
-        <div class="details-ratings">
-          <section class="details-ratings-block">
-            <h3>Оценки пользователей</h3>
-            ${namedRatings ? `<ul>${namedRatings}</ul>` : `<p class="panel-hint">Пока нет.</p>`}
-          </section>
-        </div>
+        ${planned ? "" : `
+          <div class="details-ratings">
+            <section class="details-ratings-block">
+              <h3>Оценки пользователей</h3>
+              ${namedRatings ? `<ul>${namedRatings}</ul>` : `<p class="panel-hint">Пока нет.</p>`}
+            </section>
+          </div>
+        `}
       </div>
     </div>
   `;
 
-  elements.detailsContent.querySelector(".details-rate").addEventListener("click", () => {
-    elements.detailsDialog.close();
-    openRatingDialog(movie.id);
-  });
+  const detailsRateButton = container.querySelector(".details-rate");
+  if (detailsRateButton) {
+    detailsRateButton.addEventListener("click", () => {
+      if (isDialog) {
+        elements.detailsDialog.close();
+      }
+      openRatingDialog(movie.id);
+    });
+  }
 
-  applyPosterFallback(elements.detailsContent);
+  const detailsMarkWatchedButton = container.querySelector(".details-mark-watched");
+  if (detailsMarkWatchedButton) {
+    detailsMarkWatchedButton.addEventListener("click", async () => {
+      if (isDialog) {
+        elements.detailsDialog.close();
+      }
+      await markMovieWatched(movie.id);
+    });
+  }
+
+  applyPosterFallback(container);
 
   if (isAdmin()) {
-    elements.detailsContent.querySelector(".details-edit").addEventListener("click", () => {
-      elements.detailsDialog.close();
-      openMovieEditor(movie.id);
-    });
+    const editBtn = container.querySelector(".details-edit");
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        if (isDialog) {
+          elements.detailsDialog.close();
+        }
+        openMovieEditor(movie.id);
+      });
+    }
 
-    elements.detailsContent.querySelector(".details-delete").addEventListener("click", async () => {
-      elements.detailsDialog.close();
-      await removeMovie(movie.id);
-    });
-
-    elements.detailsContent.querySelectorAll(".details-rating-delete").forEach((button) => {
+    container.querySelectorAll(".details-rating-delete").forEach((button) => {
       button.addEventListener("click", async () => {
         await deleteNamedRating(movie.id, button.dataset.userId || "");
       });
     });
   }
 
-  openDialogCallback(elements.detailsDialog);
+  const deleteBtn = container.querySelector(".details-delete");
+  if (deleteBtn) {
+    deleteBtn.addEventListener("click", async () => {
+      if (isDialog) {
+        elements.detailsDialog.close();
+      }
+      await removeMovie(movie.id);
+    });
+  }
 }
 
 export function fillMovieFormFromLookup(movie) {
   addMovieRefs.title().value = movie.title || "";
+  addMovieRefs.originalTitle().value = movie.originalTitle || "";
+  addMovieRefs.tmdbId().value = movie.tmdbId || "";
   addMovieRefs.year().value = movie.year || "";
   addMovieRefs.genre().value = movie.genre || "";
+  addMovieRefs.director().value = movie.director || "";
+  addMovieRefs.runtime().value = movie.runtime || "";
   addMovieRefs.notes().value = movie.notes || "";
   addMovieRefs.posterUrl().value = movie.poster || "";
   addMovieRefs.posterFile().value = "";
@@ -532,7 +884,11 @@ function formatMovieMeta(movie) {
   if (movie.genre) {
     parts.push(movie.genre);
   }
-  if (movie.watchedOn) {
+  const runtimeLabel = formatRuntime(movie.runtime);
+  if (runtimeLabel) {
+    parts.push(runtimeLabel);
+  }
+  if (!isPlannedMovie(movie) && movie.watchedOn) {
     parts.push(formatDate(movie.watchedOn));
   }
   return parts.join(" • ");
@@ -583,9 +939,16 @@ async function loadMovieSnapshot(snapshot) {
   return {
     id: snapshot.id,
     title: data.title || "",
+    originalTitle: data.originalTitle || "",
+    tmdbId: data.tmdbId || "",
+    status: data.status === "planned" ? "planned" : "watched",
+    createdBy: data.createdBy || "",
+    createdByLabel: data.createdByLabel || "",
     year: data.year || "",
     watchedOn: data.watchedOn || "",
     genre: data.genre || "",
+    director: data.director || "",
+    runtime: data.runtime || "",
     poster: data.poster || "",
     notes: data.notes || "",
     ratings,
@@ -643,12 +1006,17 @@ async function saveMovieForm(event, refs, options) {
     return;
   }
 
-  let ratingsMap;
-  try {
-    ratingsMap = getMovieFormRatings(refs.ratingsFields());
-  } catch (error) {
-    setStatus(error instanceof Error ? error.message : "Введите корректные оценки с шагом 0.5.", "error", "rating");
-    return;
+  const status = String(formData.get("status") || "").trim() === "planned" ? "planned" : "watched";
+  const isPlannedCreate = options.mode === "create" && status === "planned";
+
+  let ratingsMap = new Map();
+  if (!isPlannedCreate) {
+    try {
+      ratingsMap = getMovieFormRatings(refs.ratingsFields());
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Введите корректные оценки с шагом 0.5.", "error", "rating");
+      return;
+    }
   }
 
   const year = String(formData.get("year") || "").trim();
@@ -662,9 +1030,14 @@ async function saveMovieForm(event, refs, options) {
     const poster = await getPosterValue(refs);
     const payload = {
       title,
+      originalTitle: String(formData.get("originalTitle") || "").trim(),
+      tmdbId: String(formData.get("tmdbId") || "").trim(),
+      status,
       year,
-      watchedOn: String(formData.get("watchedOn") || "").trim(),
+      watchedOn: isPlannedCreate ? "" : String(formData.get("watchedOn") || "").trim(),
       genre: String(formData.get("genre") || "").trim(),
+      director: String(formData.get("director") || "").trim(),
+      runtime: String(formData.get("runtime") || "").replace(/\D+/g, "").slice(0, 3),
       poster,
       notes: String(formData.get("notes") || "").trim(),
       updatedAt: serverTimestamp()
@@ -676,20 +1049,36 @@ async function saveMovieForm(event, refs, options) {
         return;
       }
 
+      const existingMovie = state.movies.find((item) => item.id === editingMovieId);
+      const selectedProposerId = String(formData.get("createdBy") || "").trim();
+      const proposerUser = selectedProposerId
+        ? state.users.find((user) => user.id === selectedProposerId)
+        : null;
+      payload.createdBy = selectedProposerId;
+      payload.createdByLabel = proposerUser
+        ? getUserLabel(proposerUser)
+        : (selectedProposerId && existingMovie?.createdBy === selectedProposerId ? existingMovie.createdByLabel || "" : "");
+
       await updateDoc(doc(db, "movies", editingMovieId), payload);
       await syncMovieRatings(editingMovieId, ratingsMap);
     } else {
       const movieRef = await addDoc(collection(db, "movies"), {
         ...payload,
         createdBy: state.currentUser?.uid || "",
+        createdByLabel: getCurrentUserLabel(),
         createdAt: serverTimestamp()
       });
-      await syncMovieRatings(movieRef.id, ratingsMap);
+      if (!isPlannedCreate) {
+        await syncMovieRatings(movieRef.id, ratingsMap);
+      }
     }
 
     resetMovieForm(refs);
     refs.dialog().close();
-    setStatus(options.mode === "edit" ? `Фильм «${title}» обновлён.` : `Фильм «${title}» добавлен.`, "success", toastIcon);
+    const successText = options.mode === "edit"
+      ? `Фильм «${title}» обновлён.`
+      : (isPlannedCreate ? `Фильм «${title}» добавлен в план.` : `Фильм «${title}» добавлен.`);
+    setStatus(successText, "success", toastIcon);
     if (!moviesRealtimeStarted) {
       await refreshAppDataCallback();
     }
@@ -747,11 +1136,44 @@ async function deleteNamedRating(movieId, userId) {
   }
 }
 
+function renderProposerOptions(selectElement, selectedUserId = "", fallbackLabel = "") {
+  if (!selectElement) {
+    return;
+  }
+
+  selectElement.innerHTML = '<option value="">Не указан</option>';
+  state.users.forEach((user) => {
+    const option = document.createElement("option");
+    option.value = user.id;
+    option.textContent = getUserLabel(user);
+    selectElement.append(option);
+  });
+
+  if (selectedUserId && !state.users.some((user) => user.id === selectedUserId)) {
+    const fallbackOption = document.createElement("option");
+    fallbackOption.value = selectedUserId;
+    fallbackOption.textContent = fallbackLabel || selectedUserId;
+    selectElement.append(fallbackOption);
+  }
+
+  selectElement.value = selectedUserId || "";
+}
+
 function fillMovieForm(movie, refs) {
   refs.title().value = movie.title || "";
+  refs.originalTitle().value = movie.originalTitle || "";
+  refs.tmdbId().value = movie.tmdbId || "";
+  if (refs.status?.()) {
+    refs.status().value = isPlannedMovie(movie) ? "planned" : "watched";
+  }
+  if (refs.proposer?.()) {
+    renderProposerOptions(refs.proposer(), movie.createdBy || "", movie.createdByLabel || "");
+  }
   refs.year().value = movie.year || "";
   refs.date().value = movie.watchedOn || getTodayInputValue();
   refs.genre().value = movie.genre || "";
+  refs.director().value = movie.director || "";
+  refs.runtime().value = movie.runtime || "";
   refs.notes().value = movie.notes || "";
   refs.posterUrl().value = movie.poster || "";
   refs.posterFile().value = "";
@@ -767,6 +1189,8 @@ function fillMovieForm(movie, refs) {
 function resetMovieForm(refs, { keepStage = false } = {}) {
   clearMovieEditingState(refs);
   refs.form().reset();
+  refs.originalTitle().value = "";
+  refs.tmdbId().value = "";
   refs.date().value = getTodayInputValue();
   refs.posterUrl().value = "";
   refs.posterFile().value = "";
@@ -835,4 +1259,41 @@ function hasDuplicateMovie(title, year, excludedMovieId = "") {
     return normalizeMovieTitle(movie.title) === normalizedTitle
       && String(movie.year || "").trim() === normalizedYear;
   });
+}
+
+export function exportMoviesData() {
+  if (!isAdmin()) {
+    return;
+  }
+
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    count: state.movies.length,
+    movies: state.movies.map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      originalTitle: movie.originalTitle || "",
+      tmdbId: movie.tmdbId || "",
+      year: movie.year || "",
+      watchedOn: movie.watchedOn || "",
+      genre: movie.genre || "",
+      director: movie.director || "",
+      runtime: movie.runtime || "",
+      poster: movie.poster || "",
+      notes: movie.notes || "",
+      averageRating: Number(getAverageRating(movie).toFixed(2)),
+      ratings: movie.ratings || {}
+    }))
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `pidr-movies-${getTodayInputValue()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setStatus(`Экспортировано фильмов: ${state.movies.length}.`, "success", "movieAdd");
 }

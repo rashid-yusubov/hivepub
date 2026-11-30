@@ -20,6 +20,7 @@ export function handleFilterSubmit(event) {
   filterState.genres = getIncludedGenres();
   filterState.excludedGenres = getExcludedGenres();
   filterState.strictGenreMatch = elements.filterStrictMatch.checked;
+  state.currentPage = 1;
   elements.filterDialog.close();
   renderAppCallback();
 }
@@ -30,6 +31,7 @@ export function resetFilterState(options = { closeDialog: true, rerender: true }
   filterState.genres = [];
   filterState.excludedGenres = [];
   filterState.strictGenreMatch = false;
+  state.currentPage = 1;
 
   populateYearInputs();
   syncFilterForm();
@@ -79,6 +81,21 @@ export function renderFilterSummary(getFilteredMoviesCount) {
 
   summary += ` • Фильмов: ${getFilteredMoviesCount()}`;
   elements.filterSummary.textContent = summary;
+  renderFilterBadge();
+}
+
+export function renderFilterBadge() {
+  if (!elements.filterBadge) {
+    return;
+  }
+
+  const count = (filterState.yearFrom || filterState.yearTo ? 1 : 0)
+    + filterState.genres.length
+    + filterState.excludedGenres.length
+    + (filterState.strictGenreMatch && filterState.genres.length ? 1 : 0);
+
+  elements.filterBadge.hidden = count === 0;
+  elements.filterBadge.textContent = String(count);
 }
 
 export function matchesFilter(movie) {
@@ -123,6 +140,7 @@ export function getSortDirectionMultiplier() {
 
 export function handleSortControlsChange() {
   filterState.sortBy = elements.sortSelect.value;
+  state.currentPage = 1;
   renderAppCallback();
 }
 
@@ -138,15 +156,18 @@ export function syncSortControls() {
 
 export function toggleSortDirection() {
   filterState.sortDirection = filterState.sortDirection === "asc" ? "desc" : "asc";
+  state.currentPage = 1;
   renderAppCallback();
 }
 
 export function getMovieSearchResultsCount() {
   const searchTerm = elements.searchInput.value.trim().toLowerCase();
+  const isPlannedTab = state.activeTab === "planned";
 
   return state.movies
+    .filter((movie) => (isPlannedTab ? movie.status === "planned" : movie.status !== "planned"))
     .filter((movie) => {
-      const haystack = `${movie.title} ${movie.genre || ""} ${movie.notes || ""}`.toLowerCase();
+      const haystack = `${movie.title} ${movie.genre || ""} ${movie.notes || ""} ${movie.createdByLabel || ""}`.toLowerCase();
       return haystack.includes(searchTerm);
     })
     .filter(matchesFilter)

@@ -3,6 +3,7 @@ import { configureAuth, handleAuthSubmit, handleLogout, loadUsersFromFirestore, 
 import {
   clearAllData,
   configureMovies,
+  exportMoviesData,
   fillMovieFormFromLookup,
   handleEditMovieSubmit,
   handleMovieFormReset,
@@ -11,6 +12,7 @@ import {
   loadMoviesFromFirestore,
   openManualMovieDialog,
   openMovieDialog,
+  renderCollectionTabs,
   setMovieDialogStage,
   startMoviesRealtime,
   resetMovieEditorForm,
@@ -128,9 +130,14 @@ function bindEvents() {
   elements.resetMovieFormButton.addEventListener("click", handleMovieFormReset);
   elements.editMovieForm.addEventListener("submit", handleEditMovieSubmit);
   elements.ratingForm.addEventListener("submit", handleRatingSubmit);
-  elements.searchInput.addEventListener("input", renderMovies);
+  elements.searchInput.addEventListener("input", handleSearchInput);
+  elements.clearSearch.addEventListener("click", handleClearSearch);
+  elements.collectionTabs.forEach((button) => {
+    button.addEventListener("click", () => switchCollectionTab(button.dataset.collectionTab || "watched"));
+  });
   elements.sortSelect.addEventListener("change", handleSortControlsChange);
   elements.sortDirection.addEventListener("click", toggleSortDirection);
+  elements.exportData.addEventListener("click", exportMoviesData);
   elements.clearAll.addEventListener("click", clearAllData);
   elements.openAddMovie.addEventListener("click", () => {
     if (state.currentUser) {
@@ -190,6 +197,7 @@ function bindEvents() {
   elements.tmdbAutoProxy.addEventListener("change", handleTmdbSettingsChange);
   elements.tmdbUseProxy.addEventListener("change", handleTmdbSettingsChange);
   elements.tmdbProxyHost.addEventListener("input", handleTmdbSettingsChange);
+  elements.closeAuthDialog.addEventListener("click", () => elements.authDialog.close());
   elements.closeMovieDialog.addEventListener("click", () => elements.movieDialog.close());
   elements.closeEditMovieDialog.addEventListener("click", () => elements.editMovieDialog.close());
   elements.cancelEditMovie.addEventListener("click", () => elements.editMovieDialog.close());
@@ -257,9 +265,12 @@ function openSettingsDialog(section = "account") {
 }
 
 function openSettingsSection(section) {
-  const normalizedSection = !isAdmin() && section !== "account" ? "account" : section;
-  const allowFilmsSection = state.currentUser && section === "films";
-  const normalizedSectionSafe = allowFilmsSection ? "films" : normalizedSection;
+  const allowedSections = isAdmin()
+    ? ["account", "users", "tmdb", "films"]
+    : state.currentUser
+      ? ["account", "films"]
+      : ["account"];
+  const normalizedSectionSafe = allowedSections.includes(section) ? section : "account";
 
   elements.settingsTabButtons.forEach((button) => {
     const isActive = button.dataset.settingsTab === normalizedSectionSafe;
@@ -277,8 +288,21 @@ function openSettingsSection(section) {
   syncTmdbProxyFieldState();
 }
 
+function switchCollectionTab(tab) {
+  const nextTab = tab === "planned" ? "planned" : "watched";
+  if (state.activeTab === nextTab) {
+    return;
+  }
+  state.activeTab = nextTab;
+  state.currentPage = 1;
+  renderCollectionTabs();
+  renderMovies();
+  renderFilterSummary(getMovieSearchResultsCount);
+}
+
 function renderApp() {
   updateRoleUi();
+  renderCollectionTabs();
   renderUsersList();
   renderRatingFields(elements.ratingsFields);
   renderRatingFields(elements.editRatingsFields);
@@ -291,6 +315,22 @@ function renderApp() {
   syncProfileForm();
 }
 
+function handleSearchInput() {
+  elements.clearSearch.hidden = !elements.searchInput.value;
+  state.currentPage = 1;
+  renderMovies();
+  renderFilterSummary(getMovieSearchResultsCount);
+}
+
+function handleClearSearch() {
+  elements.searchInput.value = "";
+  elements.clearSearch.hidden = true;
+  state.currentPage = 1;
+  renderMovies();
+  renderFilterSummary(getMovieSearchResultsCount);
+  elements.searchInput.focus();
+}
+
 function updateRoleUi() {
   elements.currentUserBadge.hidden = !state.currentUser;
   elements.currentUserBadge.innerHTML = state.currentUser
@@ -298,6 +338,7 @@ function updateRoleUi() {
     : "";
   elements.openAddMovie.hidden = !state.currentUser;
   elements.openSettings.hidden = !state.currentUser;
+  elements.exportData.hidden = !isAdmin();
   elements.clearAll.hidden = !isAdmin();
   elements.settingsTabUsers.hidden = !isAdmin();
   elements.settingsTabTmdb.hidden = !isAdmin();

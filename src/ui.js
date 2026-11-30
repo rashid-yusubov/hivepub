@@ -63,6 +63,17 @@ export function showToast(message, type = "info", iconKey = "info") {
     </div>
   `;
 
+  if (typeof elements.toastRegion.showPopover === "function") {
+    try {
+      if (elements.toastRegion.matches(":popover-open")) {
+        elements.toastRegion.hidePopover();
+      }
+      elements.toastRegion.showPopover();
+    } catch {
+      // ignore popover errors in unsupported states
+    }
+  }
+
   toastTimeoutId = window.setTimeout(() => {
     clearToast();
   }, type === "error" ? 5200 : 2600);
@@ -70,6 +81,15 @@ export function showToast(message, type = "info", iconKey = "info") {
 
 export function clearToast() {
   clearTimeout(toastTimeoutId);
+  if (typeof elements.toastRegion.hidePopover === "function") {
+    try {
+      if (elements.toastRegion.matches(":popover-open")) {
+        elements.toastRegion.hidePopover();
+      }
+    } catch {
+      // ignore
+    }
+  }
   elements.toastRegion.innerHTML = "";
 }
 

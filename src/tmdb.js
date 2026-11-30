@@ -80,6 +80,7 @@ export function handleMovieLookupInput() {
 
   if (!query) {
     elements.movieLookupResults.innerHTML = "";
+    elements.movieLookupStatus.textContent = "";
     renderLookupRecentSearches();
     return;
   }
@@ -144,6 +145,7 @@ export function renderLookupRecentSearches() {
 async function performMovieLookup(query, { immediateApply }) {
   if (!query) {
     elements.movieLookupResults.innerHTML = "";
+    elements.movieLookupStatus.textContent = "";
     renderLookupRecentSearches();
     return;
   }
@@ -152,20 +154,27 @@ async function performMovieLookup(query, { immediateApply }) {
 
   if (!state.tmdbToken) {
     elements.movieLookupResults.innerHTML = "";
+    elements.movieLookupStatus.textContent = "TMDB не настроен. Обратитесь к администратору.";
     setStatus("TMDB не настроен. Обратитесь к администратору.", "error", "movieAdd");
     return;
   }
 
   elements.movieLookupResults.innerHTML = "";
   elements.movieLookupRecent.innerHTML = "";
+  elements.movieLookupStatus.textContent = "Ищем фильмы...";
 
   try {
     const results = await searchTmdbMovies(query);
-    saveRecentLookupQuery(query);
+    if (immediateApply) {
+      saveRecentLookupQuery(query);
+    }
 
     if (!results.length) {
+      elements.movieLookupStatus.textContent = `По запросу «${query}» ничего не найдено.`;
       return;
     }
+
+    elements.movieLookupStatus.textContent = "";
 
     if (immediateApply && results.length === 1) {
       await applyLookupResult(results[0]);
@@ -175,6 +184,7 @@ async function performMovieLookup(query, { immediateApply }) {
 
     renderLookupResults(results);
   } catch (error) {
+    elements.movieLookupStatus.textContent = "";
     setStatus(error instanceof Error ? error.message : "Не удалось выполнить поиск фильма.", "error", "movieAdd");
   }
 }
@@ -265,6 +275,7 @@ async function searchTmdbMovies(query) {
 async function fetchTmdbMovieDetails(movieId) {
   const url = new URL(`${TMDB_API_BASE}/movie/${movieId}`);
   url.searchParams.set("language", state.tmdbLanguage);
+  url.searchParams.set("append_to_response", "credits");
   const movie = await fetchTmdbJson(url);
 
   let genres = Array.isArray(movie.genres)
@@ -276,9 +287,24 @@ async function fetchTmdbMovieDetails(movieId) {
     genres = movie.genre_ids.map((id) => genreMap.get(id)).filter(Boolean);
   }
 
+  const directors = Array.isArray(movie.credits?.crew)
+    ? movie.credits.crew
+      .filter((person) => person?.job === "Director" && person?.name)
+      .map((person) => person.name)
+    : [];
+
+  const title = movie.title || movie.original_title || "";
+  const originalTitle = movie.original_title && movie.original_title !== title
+    ? movie.original_title
+    : "";
+
   return {
-    title: movie.title || movie.original_title || "",
+    tmdbId: String(movie.id || movieId || ""),
+    title,
+    originalTitle,
     year: movie.release_date ? movie.release_date.slice(0, 4) : "",
+    runtime: movie.runtime ? String(movie.runtime) : "",
+    director: [...new Set(directors)].join(", "),
     notes: movie.overview || "",
     poster: movie.poster_path ? getTmdbImageUrl(movie.poster_path) : "",
     genre: genres.join(", ")
@@ -476,6 +502,9 @@ function renderLookupResults(results) {
 }
 
 async function applyLookupResult(movie) {
+  if (movie?.title) {
+    saveRecentLookupQuery(movie.title);
+  }
   const details = await fetchTmdbMovieDetails(movie.id);
   fillMovieFormFromLookupCallback(details);
 }

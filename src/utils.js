@@ -58,6 +58,24 @@ export function sanitizeYearInput(value) {
   return String(value).replace(/\D+/g, "").slice(0, 4);
 }
 
+export function formatRuntime(value) {
+  const totalMinutes = Number(value);
+  if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) {
+    return "";
+  }
+
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = Math.round(totalMinutes % 60);
+
+  if (hours && minutes) {
+    return `${hours} ч ${minutes} мин`;
+  }
+  if (hours) {
+    return `${hours} ч`;
+  }
+  return `${minutes} мин`;
+}
+
 export function normalizeMovieTitle(value) {
   return String(value || "")
     .trim()

@@ -19,6 +19,7 @@
     <img class="app-preloader-logo" src="./assets/images/logo.svg" alt="">
   </div>
   <dialog id="auth-dialog" class="dialog auth-dialog">
+    <button class="icon-button dialog-close-floating" id="close-auth-dialog" type="button" aria-label="Закрыть">×</button>
     <form id="auth-form" class="dialog-card auth-card" method="dialog">
       <label>
         <span>Логин</span>
@@ -70,7 +71,7 @@
     </header>
 
     <main class="board">
-      <section class="panel collection-panel" aria-labelledby="collection-title">
+      <section id="collection-panel" class="panel collection-panel" aria-labelledby="collection-title">
         <div class="panel-heading">
           <div>
             <h1 id="collection-title" class="panel-title">Просмотренные фильмы</h1>
@@ -82,14 +83,26 @@
           </div>
         </div>
 
+        <div class="collection-tabs" role="tablist" aria-label="Разделы фильмов">
+          <button class="collection-tab is-active" id="tab-watched" data-collection-tab="watched" type="button" role="tab" aria-selected="true">
+            <span>Просмотренные</span>
+            <span class="collection-tab-count" id="tab-watched-count">0</span>
+          </button>
+          <button class="collection-tab" id="tab-planned" data-collection-tab="planned" type="button" role="tab" aria-selected="false">
+            <span>По плану</span>
+            <span class="collection-tab-count" id="tab-planned-count">0</span>
+          </button>
+        </div>
+
         <div class="toolbar">
           <label class="search-field">
             <span class="sr-only">Поиск фильма</span>
             <input id="search-input" name="movie-search" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" placeholder="Поиск по названию или жанру">
+            <button id="clear-search" class="search-clear" type="button" aria-label="Очистить поиск" hidden>×</button>
           </label>
           <div class="filter-group">
             <button class="button button-secondary" id="open-filter" type="button">
-              <span class="button-content"><span class="button-icon" aria-hidden="true">☰</span><span>Фильтр</span></span>
+              <span class="button-content"><span class="button-icon" aria-hidden="true">☰</span><span>Фильтр</span><span id="filter-badge" class="filter-badge" hidden>0</span></span>
             </button>
             <select id="sort-select" aria-label="Сортировать">
               <option value="released">По дате выхода</option>
@@ -111,6 +124,7 @@
         <div id="filter-summary" class="filter-summary">Сортировка: по дате просмотра, порядок: по убыванию, фильмов: 0</div>
 
         <div id="movie-list" class="movie-list" aria-live="polite"></div>
+        <nav id="movie-pagination" class="pagination" aria-label="Страницы каталога" hidden></nav>
       </section>
     </main>
   </div>
@@ -119,6 +133,9 @@
     <form id="movie-form" class="dialog-card movie-form movie-form-shell" method="dialog">
       <button class="icon-button movie-dialog-close" id="close-movie-dialog" type="button" aria-label="Закрыть">×</button>
       <input id="movie-edit-id" name="movieId" type="hidden">
+      <input id="movie-status" name="status" type="hidden" value="watched">
+      <input id="movie-original-title" name="originalTitle" type="hidden">
+      <input id="movie-tmdb-id" name="tmdbId" type="hidden">
 
       <section id="movie-search-stage" class="movie-search-stage">
         <div class="movie-search-panel">
@@ -150,13 +167,21 @@
           <span>Год</span>
           <input id="movie-year" name="year" type="number" min="1900" max="2100" placeholder="2023">
         </label>
-        <label>
+        <label id="movie-date-field">
           <span>Дата просмотра</span>
           <input id="movie-date" name="watchedOn" type="date">
         </label>
         <label>
           <span>Жанр</span>
           <input id="movie-genre" name="genre" type="text" maxlength="80" placeholder="Боевик, драма">
+        </label>
+        <label>
+          <span>Режиссёр</span>
+          <input id="movie-director" name="director" type="text" maxlength="80" placeholder="Вим Вендерс">
+        </label>
+        <label>
+          <span>Длительность (мин)</span>
+          <input id="movie-runtime" name="runtime" type="number" min="1" max="999" placeholder="124">
         </label>
         <label>
           <span>Ссылка на постер</span>
@@ -173,7 +198,7 @@
         <textarea id="movie-notes" name="notes" rows="4" placeholder="Короткое описание или впечатление"></textarea>
       </label>
 
-      <div class="ratings-section">
+      <div id="movie-ratings-section" class="ratings-section">
         <div class="ratings-header">
           <div>
             <h3>Именные оценки</h3>
@@ -303,10 +328,15 @@
 
               <section class="settings-block settings-danger">
                 <h3>Данные</h3>
-                <p class="panel-hint">Все данные фильма, оценки и локальные настройки будут очищены.</p>
-                <button class="button button-secondary" id="clear-all" type="button">
-                  <span class="button-content"><span class="button-icon" aria-hidden="true">⌫</span><span>Очистить всё</span></span>
-                </button>
+                <p class="panel-hint">Экспорт резервной копии коллекции или полная очистка всех фильмов и оценок.</p>
+                <div class="settings-data-actions">
+                  <button class="button button-secondary" id="export-data" type="button">
+                    <span class="button-content"><span class="button-icon" aria-hidden="true">↓</span><span>Экспорт в JSON</span></span>
+                  </button>
+                  <button class="button button-secondary" id="clear-all" type="button">
+                    <span class="button-content"><span class="button-icon" aria-hidden="true">⌫</span><span>Очистить всё</span></span>
+                  </button>
+                </div>
               </section>
             </div>
           </section>
@@ -421,6 +451,8 @@
     <button class="icon-button dialog-close-floating" id="close-edit-movie-dialog" type="button" aria-label="Закрыть">×</button>
     <form id="edit-movie-form" class="dialog-card movie-form edit-movie-form" method="dialog">
       <input id="edit-movie-id" name="movieId" type="hidden">
+      <input id="edit-movie-original-title" name="originalTitle" type="hidden">
+      <input id="edit-movie-tmdb-id" name="tmdbId" type="hidden">
       <div class="field-grid">
         <label>
           <span>Название фильма</span>
@@ -439,6 +471,27 @@
           <input id="edit-movie-genre" name="genre" type="text" maxlength="80" placeholder="Боевик, драма">
         </label>
         <label>
+          <span>Режиссёр</span>
+          <input id="edit-movie-director" name="director" type="text" maxlength="80" placeholder="Вим Вендерс">
+        </label>
+        <label>
+          <span>Длительность (мин)</span>
+          <input id="edit-movie-runtime" name="runtime" type="number" min="1" max="999" placeholder="124">
+        </label>
+        <label>
+          <span>Статус</span>
+          <select id="edit-movie-status" name="status">
+            <option value="watched">Просмотрен</option>
+            <option value="planned">По плану</option>
+          </select>
+        </label>
+        <label>
+          <span>Кто предложил</span>
+          <select id="edit-movie-proposer" name="createdBy">
+            <option value="">Не указан</option>
+          </select>
+        </label>
+        <label>
           <span>Ссылка на постер</span>
           <input id="edit-movie-poster" name="poster" type="url" placeholder="https://...">
         </label>
@@ -453,7 +506,7 @@
         <textarea id="edit-movie-notes" name="notes" rows="4" placeholder="Короткое описание или впечатление"></textarea>
       </label>
 
-      <div class="ratings-section">
+      <div id="movie-ratings-section" class="ratings-section">
         <div class="ratings-header">
           <div>
             <h3>Оценки пользователей</h3>
@@ -536,7 +589,7 @@
     </label>
   </template>
 
-  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-region" class="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="script.js"></script>
 </body>
 </html>
