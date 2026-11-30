@@ -68,6 +68,7 @@ export function MoviePage() {
     setTmdbSettings,
     selectedMovieId,
     closeMoviePage,
+    openProfilePage,
     setRatingMovieId,
     setEditMovieId,
     setAuthOpen,
@@ -268,7 +269,18 @@ export function MoviePage() {
                   ) : null}
                   {proposerLabel ? (
                     <span>
-                      Предложил: <strong>{proposerLabel}</strong>
+                      Предложил:{" "}
+                      {movie.createdBy ? (
+                        <button
+                          type="button"
+                          className="movie-credit-link"
+                          onClick={() => openProfilePage(movie.createdBy)}
+                        >
+                          {proposerLabel}
+                        </button>
+                      ) : (
+                        <strong>{proposerLabel}</strong>
+                      )}
                     </span>
                   ) : null}
                 </div>
@@ -353,10 +365,14 @@ export function MoviePage() {
                     const avatarUser = matchedUser || { displayName: label, email: item.userEmail || label };
                     return (
                       <div key={userId} className="movie-rating-chip">
-                        <span className="movie-rating-chip-user">
+                        <button
+                          type="button"
+                          className="movie-rating-chip-user movie-rating-chip-link"
+                          onClick={() => openProfilePage(userId)}
+                        >
                           <UserAvatar user={avatarUser} size="xs" />
                           <strong>{label}</strong>
-                        </span>
+                        </button>
                         <span className="movie-rating-chip-right">
                           <span className="movie-rating-chip-score">
                             <Star size={11} fill="currentColor" aria-hidden="true" />

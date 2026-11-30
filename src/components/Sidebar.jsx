@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Film, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, X } from "lucide-react";
+import { Bookmark, Film, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, User, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
@@ -17,6 +17,8 @@ export function Sidebar() {
     setAuthOpen,
     setSettingsState,
     closeMoviePage,
+    openProfilePage,
+    closeProfilePage,
     theme,
     toggleTheme,
     logout
@@ -65,6 +67,7 @@ export function Sidebar() {
 
   const handleTabSelect = (tab) => {
     closeMoviePage();
+    closeProfilePage();
     setActiveTab(tab);
     setMobileOpen(false);
   };
@@ -223,6 +226,21 @@ export function Sidebar() {
               </button>
               {userMenuOpen ? (
                 <div className="user-menu sidebar-user-menu" role="menu">
+                  <button
+                    className="button button-secondary user-menu-action"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setMobileOpen(false);
+                      openProfilePage();
+                    }}
+                  >
+                    <span className="button-content">
+                      <User size={15} aria-hidden="true" />
+                      <span>Профиль</span>
+                    </span>
+                  </button>
                   <button
                     className="button button-secondary user-menu-action"
                     type="button"

@@ -3,6 +3,7 @@ import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
 import { MovieList } from "./components/MovieList";
 import { MoviePage } from "./components/MoviePage";
+import { ProfilePage } from "./components/ProfilePage";
 import { AuthDialog } from "./components/AuthDialog";
 import { MovieFormDialog } from "./components/MovieFormDialog";
 import { EditMovieDialog } from "./components/EditMovieDialog";
@@ -19,6 +20,7 @@ function AppShell() {
     editMovieId,
     ratingMovieId,
     selectedMovieId,
+    selectedProfileId,
     filterOpen,
     settingsState
   } = useApp();
@@ -48,7 +50,7 @@ function AppShell() {
 
       <div id="app-shell" className="page-shell">
         <Sidebar />
-        {selectedMovieId ? <MoviePage /> : <MovieList />}
+        {selectedMovieId ? <MoviePage /> : selectedProfileId ? <ProfilePage /> : <MovieList />}
       </div>
 
       <AuthDialog />
