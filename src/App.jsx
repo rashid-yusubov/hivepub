@@ -7,7 +7,7 @@ import { MoviePage } from "./components/MoviePage";
 import { ProfilePage } from "./components/ProfilePage";
 import { PersonPage } from "./components/PersonPage";
 import { AuthDialog } from "./components/AuthDialog";
-import { MovieFormDialog } from "./components/MovieFormDialog";
+import { AddMoviePage } from "./components/AddMoviePage";
 import { RatingDialog } from "./components/RatingDialog";
 import { FilterDialog } from "./components/FilterDialog";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -39,7 +39,7 @@ function AppShell() {
   }, []);
 
   const hasOpenModal = Boolean(
-    authOpen || addMovieState.open || editMovieId || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
+    authOpen || editMovieId || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
   );
 
   useEffect(() => {
@@ -56,7 +56,9 @@ function AppShell() {
 
       <div id="app-shell" className="page-shell">
         <Sidebar />
-        {selectedMovieId ? (
+        {addMovieState.open ? (
+          <AddMoviePage />
+        ) : selectedMovieId ? (
           <MoviePage />
         ) : selectedPersonId ? (
           <PersonPage />
@@ -70,7 +72,6 @@ function AppShell() {
       </div>
 
       <AuthDialog />
-      <MovieFormDialog />
       <RatingDialog />
       <FilterDialog />
       <SettingsDialog />

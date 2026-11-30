@@ -16,6 +16,7 @@ export function Sidebar() {
     setSearchQuery,
     setAuthOpen,
     setSettingsState,
+    setAddMovieState,
     setCommandSearchOpen,
     closeMoviePage,
     openProfilePage,
@@ -68,6 +69,7 @@ export function Sidebar() {
   };
 
   const handleTabSelect = (tab) => {
+    setAddMovieState({ open: false, stage: "form" });
     closeMoviePage();
     closeProfilePage();
     closePersonPage();
@@ -229,6 +231,7 @@ export function Sidebar() {
                     onClick={() => {
                       setUserMenuOpen(false);
                       setMobileOpen(false);
+                      setAddMovieState({ open: false, stage: "form" });
                       openProfilePage();
                     }}
                   >
