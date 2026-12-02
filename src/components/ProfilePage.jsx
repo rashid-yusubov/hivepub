@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Check, Film, Pencil, Star, Upload, X } from "lucide-react";
+import { Calendar, Check, Pencil, Star, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatAccountCreationDate, getAverageRating, getRatingToneClass, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
+import { PosterSlot } from "./PosterSlot";
 import { UserAvatar } from "./UserAvatar";
 
 function getTopGenre(ratedMovies, proposedMovies) {
@@ -31,29 +31,21 @@ function getTopGenre(ratedMovies, proposedMovies) {
 }
 
 function ProfileMovieTile({ movie, badgeText, ratingValue = 0, tmdbSettings, onOpen }) {
-  const [posterFailed, setPosterFailed] = useState(false);
-  const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
-
   return (
     <button className="profile-movie-tile" type="button" onClick={() => onOpen(movie.id)}>
-      <div className={`poster-slot profile-movie-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
-        {posterUrl && !posterFailed ? (
-          <img
-            src={posterUrl}
-            alt={`Постер: ${movie.title}`}
-            loading="lazy"
-            onError={() => setPosterFailed(true)}
-          />
-        ) : (
-          <Film size={26} aria-hidden="true" />
-        )}
+      <PosterSlot
+        poster={movie.poster}
+        tmdbSettings={tmdbSettings}
+        alt={`Постер: ${movie.title}`}
+        className="profile-movie-poster"
+      >
         {badgeText ? (
           <span className={`profile-movie-badge ${ratingValue > 0 ? getRatingToneClass(ratingValue) : ""}`}>
             {ratingValue > 0 ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
             <span>{badgeText}</span>
           </span>
         ) : null}
-      </div>
+      </PosterSlot>
       <div className="profile-movie-meta">
         <strong title={movie.title}>{movie.title}</strong>
         <span>{[movie.year, movie.genre].filter(Boolean).join(" • ") || "Фильм"}</span>

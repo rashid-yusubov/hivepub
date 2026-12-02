@@ -1,37 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Film, Play, Plus, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Play, Plus, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
-import { formatDate, formatRuntime, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
-import { ModalDialog, ModalHeader } from "./ModalDialog";
+import { fetchTmdbMoviePageExtras, searchTmdbMovies } from "../lib/tmdb";
+import { formatDate, formatRuntime, getAverageRating, getMaskedUserInfo, getRatingToneClass } from "../lib/utils";
+import { PosterSlot } from "./PosterSlot";
+import { TrailerDialog } from "./TrailerDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
 function RecentMovieTile({ movie, tmdbSettings, onOpen }) {
-  const [posterFailed, setPosterFailed] = useState(false);
-  const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
   const avg = getAverageRating(movie);
 
   return (
     <button className="home-recent-card" type="button" onClick={() => onOpen(movie.id)}>
-      <div className={`poster-slot home-recent-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
-        {posterUrl && !posterFailed ? (
-          <img
-            src={posterUrl}
-            alt={`Постер: ${movie.title}`}
-            loading="lazy"
-            onError={() => setPosterFailed(true)}
-          />
-        ) : (
-          <Film size={28} aria-hidden="true" />
-        )}
+      <PosterSlot
+        poster={movie.poster}
+        tmdbSettings={tmdbSettings}
+        alt={`Постер: ${movie.title}`}
+        className="home-recent-poster"
+        iconSize={28}
+      >
         {avg > 0 ? (
           <span className={`profile-movie-badge ${getRatingToneClass(avg)}`}>
             <Star size={11} fill="currentColor" aria-hidden="true" />
             <span>{avg.toFixed(1)}</span>
           </span>
         ) : null}
-      </div>
+      </PosterSlot>
       <div className="home-recent-meta">
         <strong title={movie.title}>{movie.title}</strong>
         <span>
@@ -72,7 +67,6 @@ export function HomePage() {
 
   const [slideIndex, setSlideIndex] = useState(0);
   const [extrasByMovieId, setExtrasByMovieId] = useState({});
-  const [posterFailed, setPosterFailed] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const recentStripRef = useRef(null);
 
@@ -80,7 +74,6 @@ export function HomePage() {
   const activeMovie = plannedMovies[safeIndex] || null;
 
   useEffect(() => {
-    setPosterFailed(false);
     setTrailerOpen(false);
   }, [activeMovie?.id]);
 
@@ -134,9 +127,11 @@ export function HomePage() {
   };
 
   const activeExtras = activeMovie ? extrasByMovieId[activeMovie.id] || null : null;
-  const activePosterUrl = activeMovie?.poster ? resolveTmdbPosterUrl(activeMovie.poster, tmdbSettings) : "";
   const proposerUser = activeMovie?.createdBy ? users.find((u) => u.id === activeMovie.createdBy) : null;
-  const proposerLabel = activeMovie ? (proposerUser ? getUserLabel(proposerUser) : activeMovie.createdByLabel) : "";
+  const proposerInfo = activeMovie
+    ? getMaskedUserInfo(Boolean(currentUser), proposerUser, activeMovie.createdByLabel)
+    : { label: "", avatarUser: null };
+  const proposerLabel = currentUser ? proposerInfo.label : (activeMovie?.createdBy || activeMovie?.createdByLabel ? proposerInfo.label : "");
   const runtimeLabel = activeMovie ? formatRuntime(activeMovie.runtime) : "";
 
   return (
@@ -209,21 +204,15 @@ export function HomePage() {
               ) : null}
 
               <div className="home-slider-inner">
-                <button
-                  type="button"
-                  className={`poster-slot home-slider-poster${!activePosterUrl || posterFailed ? " poster-placeholder" : ""}`}
+                <PosterSlot
+                  poster={activeMovie.poster}
+                  tmdbSettings={tmdbSettings}
+                  alt={`Постер: ${activeMovie.title}`}
+                  className="home-slider-poster"
+                  iconSize={40}
+                  loading="eager"
                   onClick={() => openMoviePage(activeMovie.id)}
-                >
-                  {activePosterUrl && !posterFailed ? (
-                    <img
-                      src={activePosterUrl}
-                      alt={`Постер: ${activeMovie.title}`}
-                      onError={() => setPosterFailed(true)}
-                    />
-                  ) : (
-                    <Film size={40} aria-hidden="true" />
-                  )}
-                </button>
+                />
 
                 <div className="home-slider-copy">
                   <h1 className="home-slider-title" onClick={() => openMoviePage(activeMovie.id)}>
@@ -368,40 +357,12 @@ export function HomePage() {
         </section>
       </div>
 
-      <ModalDialog open={Boolean(trailerOpen && activeExtras?.trailer)} onClose={() => setTrailerOpen(false)}>
-        <div className="dialog-card modal-shell trailer-modal-shell">
-          <ModalHeader
-            title="Трейлер"
-            subtitle={activeMovie?.title || ""}
-            onClose={() => setTrailerOpen(false)}
-          />
-          <div className="trailer-modal-body">
-            {trailerOpen && activeExtras?.trailer ? (
-              <>
-                <div className="trailer-modal-frame">
-                  <iframe
-                    src={`https://www.youtube.com/embed/${encodeURIComponent(activeExtras.trailer.key)}?autoplay=1&rel=0`}
-                    title={activeExtras.trailer.name}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                </div>
-                <div className="trailer-modal-footer">
-                  <a
-                    className="movie-action-pill"
-                    href={`https://www.youtube.com/watch?v=${encodeURIComponent(activeExtras.trailer.key)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>Открыть на YouTube</span>
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </ModalDialog>
+      <TrailerDialog
+        open={trailerOpen}
+        trailer={activeExtras?.trailer}
+        title={activeMovie?.title || ""}
+        onClose={() => setTrailerOpen(false)}
+      />
     </main>
   );
 }

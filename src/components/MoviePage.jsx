@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeft, Check, Film, Pencil, Play, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import {
@@ -12,9 +12,9 @@ import {
   getUserLabel,
   readImageFileAsDataUrl
 } from "../lib/utils";
+import { TrailerDialog } from "./TrailerDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
-import { ModalDialog, ModalHeader } from "./ModalDialog";
 
 function CastCard({ person }) {
   const { openPersonPage } = useApp();
@@ -764,40 +764,12 @@ export function MoviePage() {
         </div>
       </WrapperTag>
 
-      <ModalDialog open={Boolean(trailerOpen && extras?.trailer)} onClose={() => setTrailerOpen(false)}>
-        <div className="dialog-card modal-shell trailer-modal-shell">
-          <ModalHeader
-            title="Трейлер"
-            subtitle={movie.title}
-            onClose={() => setTrailerOpen(false)}
-          />
-          <div className="trailer-modal-body">
-            {trailerOpen && extras?.trailer ? (
-              <>
-                <div className="trailer-modal-frame">
-                  <iframe
-                    src={`https://www.youtube.com/embed/${encodeURIComponent(extras.trailer.key)}?autoplay=1&rel=0`}
-                    title={extras.trailer.name}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                </div>
-                <div className="trailer-modal-footer">
-                  <a
-                    className="movie-action-pill"
-                    href={`https://www.youtube.com/watch?v=${encodeURIComponent(extras.trailer.key)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>Открыть на YouTube</span>
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </ModalDialog>
+      <TrailerDialog
+        open={trailerOpen}
+        trailer={extras?.trailer}
+        title={movie.title}
+        onClose={() => setTrailerOpen(false)}
+      />
     </main>
   );
 }

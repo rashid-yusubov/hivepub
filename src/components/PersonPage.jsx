@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Film, MapPin, Star, User } from "lucide-react";
+import { Calendar, MapPin, Star, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbPersonPageData, resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatDate, getAverageRating, getRatingToneClass } from "../lib/utils";
+import { PosterSlot } from "./PosterSlot";
 
 function getDepartmentLabel(department) {
   switch (department) {
@@ -20,8 +21,6 @@ function getDepartmentLabel(department) {
 }
 
 function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
-  const [posterFailed, setPosterFailed] = useState(false);
-  const posterUrl = credit.poster ? resolveTmdbPosterUrl(credit.poster, tmdbSettings) : "";
   const numericRating = clubMovie
     ? (clubMovie.status === "planned" ? 0 : getAverageRating(clubMovie))
     : (credit.voteAverage > 0 ? credit.voteAverage : 0);
@@ -31,17 +30,12 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
 
   const content = (
     <>
-      <div className={`poster-slot profile-movie-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
-        {posterUrl && !posterFailed ? (
-          <img
-            src={posterUrl}
-            alt={`Постер: ${credit.title}`}
-            loading="lazy"
-            onError={() => setPosterFailed(true)}
-          />
-        ) : (
-          <Film size={26} aria-hidden="true" />
-        )}
+      <PosterSlot
+        poster={credit.poster}
+        tmdbSettings={tmdbSettings}
+        alt={`Постер: ${credit.title}`}
+        className="profile-movie-poster"
+      >
         {badgeScore ? (
           <span className={`profile-movie-badge ${numericRating > 0 ? getRatingToneClass(numericRating) : ""}`}>
             {badgeScore !== "К просмотру" ? <Star size={11} fill="currentColor" aria-hidden="true" /> : null}
@@ -49,7 +43,7 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
           </span>
         ) : null}
         {clubMovie ? <span className="person-club-tag">В клубе</span> : null}
-      </div>
+      </PosterSlot>
       <div className="profile-movie-meta">
         <strong title={credit.title}>{credit.title}</strong>
         <span>{[credit.year, credit.role].filter(Boolean).join(" • ") || "Фильм"}</span>

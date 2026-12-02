@@ -1,14 +1,12 @@
-import { useState } from "react";
 import { Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { resolveTmdbPosterUrl } from "../lib/tmdb";
-import { formatDate, formatRuntime, getAllRatings, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
+import { formatDate, formatRuntime, getAllRatings, getAverageRating, getMaskedUserInfo, getRatingToneClass } from "../lib/utils";
+import { PosterSlot } from "./PosterSlot";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
 export function MovieCard({ movie }) {
   const { currentUser, users, tmdbSettings, openMoviePage, setRatingMovieId, setAuthOpen } = useApp();
-  const [posterFailed, setPosterFailed] = useState(false);
 
   const planned = movie.status === "planned";
   const average = getAverageRating(movie);
@@ -16,8 +14,12 @@ export function MovieCard({ movie }) {
   const currentUserRating = currentUser ? movie.userRatings?.[currentUser.uid]?.value : null;
 
   const proposerUser = movie.createdBy ? users.find((u) => u.id === movie.createdBy) : null;
-  const proposerLabel = proposerUser ? getUserLabel(proposerUser) : movie.createdByLabel;
-  const proposerAvatarUser = proposerUser || (proposerLabel ? { displayName: proposerLabel, email: proposerLabel } : null);
+  const { label: proposerLabel, avatarUser: proposerAvatarUser } = getMaskedUserInfo(
+    Boolean(currentUser),
+    proposerUser,
+    movie.createdByLabel
+  );
+  const hasProposer = Boolean(movie.createdBy || movie.createdByLabel);
 
   const metaParts = [];
   if (movie.genre) metaParts.push(movie.genre);
@@ -25,8 +27,6 @@ export function MovieCard({ movie }) {
   if (runtimeLabel) metaParts.push(runtimeLabel);
   if (!planned && movie.watchedOn) metaParts.push(formatDate(movie.watchedOn));
   const metaText = metaParts.join(" • ");
-
-  const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
 
   return (
     <article
@@ -42,17 +42,13 @@ export function MovieCard({ movie }) {
         }
       }}
     >
-      <div className="poster-slot">
-        {posterUrl && !posterFailed ? (
-          <img
-            src={posterUrl}
-            alt={`Постер: ${movie.title}`}
-            onError={() => setPosterFailed(true)}
-          />
-        ) : (
-          movie.genre || "Постер"
-        )}
-      </div>
+      <PosterSlot
+        poster={movie.poster}
+        tmdbSettings={tmdbSettings}
+        alt={`Постер: ${movie.title}`}
+        fallbackText={movie.genre || "Постер"}
+        loading="eager"
+      />
 
       <div className="movie-main">
         <div className="movie-copy">
@@ -64,7 +60,7 @@ export function MovieCard({ movie }) {
             {metaText || "Без жанра"}
             {totalRatings ? ` • Оценок: ${totalRatings}` : ""}
           </p>
-          {planned && proposerLabel ? (
+          {planned && hasProposer && proposerLabel ? (
             <div className="movie-proposer">
               <span className="movie-proposer-label">Предложил:</span>
               {currentUser ? (

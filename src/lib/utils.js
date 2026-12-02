@@ -190,3 +190,17 @@ export function getRatingToneClass(value) {
   }
   return "rating-tone-low";
 }
+
+export function getMaskedUserInfo(isAuthenticated, user, fallbackLabel = "", guestLabel = "Участник клуба") {
+  if (!isAuthenticated) {
+    return {
+      label: guestLabel,
+      avatarUser: { displayName: guestLabel }
+    };
+  }
+  const label = user ? getUserLabel(user) : fallbackLabel;
+  return {
+    label,
+    avatarUser: user || (label ? { displayName: label, email: fallbackLabel || label } : null)
+  };
+}
