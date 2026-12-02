@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
+import { MobileBottomNav } from "./components/MobileBottomNav";
 import { MovieList } from "./components/MovieList";
 import { HomePage } from "./components/HomePage";
 import { MoviePage } from "./components/MoviePage";
@@ -76,6 +77,7 @@ function AppShell() {
       <FilterDialog />
       <SettingsDialog />
       <SearchDialog />
+      <MobileBottomNav />
       <ToastRegion />
     </>
   );

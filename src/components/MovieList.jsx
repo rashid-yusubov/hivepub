@@ -26,6 +26,7 @@ export function MovieList() {
     users,
     movies,
     activeTab,
+    setActiveTab,
     searchQuery,
     filterState,
     updateFilterState,
@@ -140,10 +141,30 @@ export function MovieList() {
     <main className="board">
       <section ref={boardRef} id="collection-panel" className="panel collection-panel" aria-labelledby="collection-title">
         <div className="panel-heading">
-          <div>
+          <div className="panel-heading-main">
             <h1 id="collection-title" className="panel-title">
               {isPlannedTab ? "К просмотру" : "Просмотренные фильмы"}
             </h1>
+            <div className="mobile-library-tabs" role="tablist" aria-label="Раздел библиотеки">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isPlannedTab}
+                className={`mobile-library-tab${!isPlannedTab ? " is-active" : ""}`}
+                onClick={() => setActiveTab("watched")}
+              >
+                Просмотренные
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isPlannedTab}
+                className={`mobile-library-tab${isPlannedTab ? " is-active" : ""}`}
+                onClick={() => setActiveTab("planned")}
+              >
+                К просмотру
+              </button>
+            </div>
           </div>
           {currentUser && isPlannedTab ? (
             <div className="panel-actions">
