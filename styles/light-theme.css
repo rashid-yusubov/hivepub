@@ -1163,6 +1163,7 @@
 .profile-hero {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 24px;
   padding: 0;
   border: none;
