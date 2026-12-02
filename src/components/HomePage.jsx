@@ -182,6 +182,15 @@ export function HomePage() {
               <div className="home-slider-ambient" aria-hidden="true" />
               <div className="home-slider-scrim" aria-hidden="true" />
 
+              <div className="home-slider-top-badge">
+                <span className="home-slider-tag">К просмотру</span>
+                {plannedMovies.length > 1 ? (
+                  <span className="home-slider-counter">
+                    {safeIndex + 1} из {plannedMovies.length}
+                  </span>
+                ) : null}
+              </div>
+
               {plannedMovies.length > 1 ? (
                 <>
                   <button
@@ -221,15 +230,6 @@ export function HomePage() {
                 </button>
 
                 <div className="home-slider-copy">
-                  <div className="home-slider-badges">
-                    <span className="planned-pill">К просмотру</span>
-                    {plannedMovies.length > 1 ? (
-                      <span className="home-slider-counter">
-                        {safeIndex + 1} из {plannedMovies.length}
-                      </span>
-                    ) : null}
-                  </div>
-
                   <h1 className="home-slider-title" onClick={() => openMoviePage(activeMovie.id)}>
                     {activeMovie.title}
                   </h1>

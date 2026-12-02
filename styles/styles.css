@@ -5090,8 +5090,33 @@ label span {
   display: flex;
   align-items: flex-end;
   background: #141416;
-  padding: 56px 48px 46px;
+  padding: 72px 76px 46px;
   outline: none;
+}
+
+.home-slider-top-badge {
+  position: absolute;
+  top: 24px;
+  left: 36px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-slider-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  background: rgba(20, 20, 24, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .home-slider-backdrop {
@@ -5427,7 +5452,12 @@ label span {
   .home-slider {
     margin: -16px -14px 0;
     min-height: 460px;
-    padding: 36px 20px 44px;
+    padding: 64px 20px 44px;
+  }
+
+  .home-slider-top-badge {
+    top: 16px;
+    left: 18px;
   }
 
   .home-slider-arrow {
