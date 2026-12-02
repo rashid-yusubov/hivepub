@@ -24,8 +24,53 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32x32.png?v=2">
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/favicon-16x16.png?v=2">
   <link rel="manifest" href="./site.webmanifest?v=2">
+  <style>
+    .app-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background:
+        radial-gradient(circle at top center, rgba(229, 9, 20, 0.12), transparent 24%),
+        linear-gradient(180deg, #16161a 0%, #0e0e11 24%, #101010 100%);
+      display: grid;
+      place-items: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 220ms ease, visibility 220ms ease;
+    }
+    :root[data-theme="light"] .app-preloader {
+      background:
+        radial-gradient(circle at top center, rgba(229, 9, 20, 0.06), transparent 28%),
+        linear-gradient(180deg, #f8f9fb 0%, #f3f4f6 28%, #ebedf2 100%);
+    }
+    .app-preloader-logo {
+      width: 92px;
+      height: 92px;
+      opacity: 0;
+      transform: translateZ(0) scale(0.98);
+      animation: app-preloader-logo-fade 420ms ease forwards;
+    }
+    @keyframes app-preloader-logo-fade {
+      to {
+        opacity: 1;
+        transform: translateZ(0) scale(1);
+      }
+    }
+    .app-preloader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app-preloader { transition: none; }
+      .app-preloader-logo { animation: none; opacity: 1; transform: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="app-preloader" class="app-preloader" aria-hidden="false">
+    <img class="app-preloader-logo" src="./assets/images/logo.svg" alt="" width="92" height="92">
+  </div>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

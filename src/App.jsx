@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
 import { MobileBottomNav } from "./components/MobileBottomNav";
@@ -33,13 +33,29 @@ function AppShell() {
     settingsState
   } = useApp();
 
-  const [minDelayPassed, setMinDelayPassed] = useState(false);
   useKeyboardNavigation();
 
   useEffect(() => {
-    const id = window.setTimeout(() => setMinDelayPassed(true), 600);
-    return () => window.clearTimeout(id);
-  }, []);
+    const preloader = document.getElementById("app-preloader");
+    if (!preloader) return undefined;
+
+    const hidePreloader = () => {
+      if (preloader.classList.contains("is-hidden")) return;
+      preloader.setAttribute("aria-hidden", "true");
+      preloader.classList.add("is-hidden");
+      window.setTimeout(() => {
+        preloader.remove();
+      }, 240);
+    };
+
+    if (authReady) {
+      hidePreloader();
+      return undefined;
+    }
+
+    const fallbackId = window.setTimeout(hidePreloader, 4500);
+    return () => window.clearTimeout(fallbackId);
+  }, [authReady]);
 
   const hasOpenModal = Boolean(
     authOpen || editMovieId || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
@@ -49,14 +65,8 @@ function AppShell() {
     document.body.classList.toggle("modal-open", hasOpenModal);
   }, [hasOpenModal]);
 
-  const showPreloader = !(authReady && minDelayPassed);
-
   return (
     <>
-      <div id="app-preloader" className={`app-preloader${showPreloader ? "" : " is-hidden"}`} aria-hidden={!showPreloader}>
-        <img className="app-preloader-logo" src="./assets/images/logo.svg" alt="" />
-      </div>
-
       <div id="app-shell" className="page-shell">
         <Sidebar />
         {addMovieState.open ? (

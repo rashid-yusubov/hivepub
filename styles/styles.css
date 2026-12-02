@@ -46,42 +46,6 @@ body.modal-open {
   height: 100vh;
 }
 
-.app-preloader {
-  position: fixed;
-  inset: 0;
-  z-index: 999999;
-  /* Р”СѓР±Р»РёСЂСѓРµРј С„РѕРЅ СЃР°Р№С‚Р°, С‡С‚РѕР±С‹ РїСЂРµР»РѕР°РґРµСЂ РЅРµ "РїРµСЂРµРєСЂР°С€РёРІР°Р»" СЃС‚СЂР°РЅРёС†Сѓ */
-  background:
-    radial-gradient(circle at top center, rgba(229, 9, 20, 0.12), transparent 24%),
-    linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 24%, #101010 100%);
-  display: grid;
-  place-items: center;
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 220ms ease, visibility 220ms ease;
-}
-
-.app-preloader-logo {
-  width: 92px;
-  height: 92px;
-  opacity: 0;
-  transform: translateZ(0) scale(0.98);
-  animation: app-preloader-logo-fade 520ms ease forwards;
-}
-
-@keyframes app-preloader-logo-fade {
-  to {
-    opacity: 1;
-    transform: translateZ(0) scale(1);
-  }
-}
-
-.app-preloader.is-hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .auth-card {
   width: min(440px, 100%);
   display: grid;
@@ -3433,8 +3397,7 @@ label span {
   --line-strong: rgba(17, 24, 39, 0.18);
 }
 
-:root[data-theme="light"] body,
-:root[data-theme="light"] .app-preloader {
+:root[data-theme="light"] body {
   background:
     radial-gradient(circle at top center, rgba(229, 9, 20, 0.06), transparent 28%),
     linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 28%, #ebedf2 100%);
