@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Bookmark, Film, Home, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, User, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getUserLabel } from "../lib/utils";
@@ -208,6 +209,14 @@ export function Sidebar() {
                   title="Главная"
                   onClick={() => handleTabSelect("home")}
                 >
+                  {activeTab === "home" ? (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      className="sidebar-active-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   <Home size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">Главная</span>
                 </button>
@@ -219,6 +228,14 @@ export function Sidebar() {
                   title="Просмотренные"
                   onClick={() => handleTabSelect("watched")}
                 >
+                  {activeTab === "watched" ? (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      className="sidebar-active-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   <Film size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">Просмотренные</span>
                   <span className="sidebar-item-count">{watchedCount}</span>
@@ -231,6 +248,14 @@ export function Sidebar() {
                   title="К просмотру"
                   onClick={() => handleTabSelect("planned")}
                 >
+                  {activeTab === "planned" ? (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      className="sidebar-active-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   <Bookmark size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">К просмотру</span>
                   <span className="sidebar-item-count">{plannedCount}</span>

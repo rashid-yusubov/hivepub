@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { useApp } from "../context/AppContext";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 
@@ -108,19 +109,22 @@ export function RatingDialog() {
               {Array.from({ length: 10 }, (_, idx) => idx + 1).map((star) => {
                 const fill = displayed >= star ? "full" : displayed >= star - 0.5 ? "half" : "empty";
                 return (
-                  <button
+                  <motion.button
                     key={star}
                     type="button"
                     className="rating-star"
                     data-fill={fill}
                     aria-label={`Поставить ${star}`}
+                    whileHover={{ scale: 1.12 }}
+                    whileTap={{ scale: 0.88 }}
+                    transition={{ type: "spring", stiffness: 520, damping: 26 }}
                     onMouseMove={(e) => setHoverValue(getPointerValue(star, e))}
                     onClick={(e) => setValue(getPointerValue(star, e))}
                   >
                     <span className="rating-star-icon" aria-hidden="true">
                       <StarSvg fill={fill} />
                     </span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>

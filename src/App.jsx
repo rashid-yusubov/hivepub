@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
 import { MobileBottomNav } from "./components/MobileBottomNav";
@@ -51,6 +52,32 @@ function AppShell() {
 
   const showPreloader = !(authReady && minDelayPassed);
 
+  const viewKey = addMovieState.open
+    ? "add-movie"
+    : selectedMovieId
+      ? `movie-${selectedMovieId}`
+      : selectedPersonId
+        ? `person-${selectedPersonId}`
+        : selectedProfileId
+          ? `profile-${selectedProfileId}`
+          : activeTab === "home" && !searchQuery.trim()
+            ? "home"
+            : `list-${activeTab}`;
+
+  const currentView = addMovieState.open ? (
+    <AddMoviePage />
+  ) : selectedMovieId ? (
+    <MoviePage />
+  ) : selectedPersonId ? (
+    <PersonPage />
+  ) : selectedProfileId ? (
+    <ProfilePage />
+  ) : activeTab === "home" && !searchQuery.trim() ? (
+    <HomePage />
+  ) : (
+    <MovieList />
+  );
+
   return (
     <>
       <div id="app-preloader" className={`app-preloader${showPreloader ? "" : " is-hidden"}`} aria-hidden={!showPreloader}>
@@ -59,19 +86,18 @@ function AppShell() {
 
       <div id="app-shell" className="page-shell">
         <Sidebar />
-        {addMovieState.open ? (
-          <AddMoviePage />
-        ) : selectedMovieId ? (
-          <MoviePage />
-        ) : selectedPersonId ? (
-          <PersonPage />
-        ) : selectedProfileId ? (
-          <ProfilePage />
-        ) : activeTab === "home" && !searchQuery.trim() ? (
-          <HomePage />
-        ) : (
-          <MovieList />
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={viewKey}
+            className="app-view-transition"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {currentView}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       <AuthDialog />
@@ -87,8 +113,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppShell />
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </MotionConfig>
   );
 }

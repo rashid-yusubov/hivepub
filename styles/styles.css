@@ -285,6 +285,13 @@ body,
   background: #0b0b0d;
 }
 
+.app-view-transition {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+
 .board {
   flex: 1 1 auto;
   width: auto;
@@ -484,6 +491,8 @@ body,
 }
 
 .sidebar-item {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -501,24 +510,38 @@ body,
   transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
+.sidebar-active-pill {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.11);
+  pointer-events: none;
+}
+
 .sidebar-item:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
 }
 
 .sidebar-item.is-active {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: transparent;
+  border-color: transparent;
   box-shadow: none;
   color: #fff;
 }
 
 .sidebar-item-icon {
+  position: relative;
+  z-index: 1;
   font-size: 20px;
   flex-shrink: 0;
 }
 
 .sidebar-item-label {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -527,6 +550,8 @@ body,
 }
 
 .sidebar-item-count {
+  position: relative;
+  z-index: 1;
   display: inline-grid;
   place-items: center;
   min-width: 22px;
@@ -5564,12 +5589,6 @@ label span {
   background: rgba(8, 8, 12, 0.56);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  animation: spotlight-fade-in 140ms ease both;
-}
-
-@keyframes spotlight-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
 }
 
 .spotlight-dialog {
@@ -5584,12 +5603,6 @@ label span {
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  animation: spotlight-pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes spotlight-pop-in {
-  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .spotlight-input-row {

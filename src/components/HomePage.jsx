@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Film, Play, Plus, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
@@ -6,6 +7,12 @@ import { formatDate, formatRuntime, getAverageRating, getRatingToneClass, getUse
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
+
+const heroSlideVariants = {
+  enter: (direction) => ({ opacity: 0, x: direction > 0 ? 28 : -28 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction) => ({ opacity: 0, x: direction > 0 ? -24 : 24 })
+};
 
 function RecentMovieTile({ movie, tmdbSettings, onOpen }) {
   const [posterFailed, setPosterFailed] = useState(false);
@@ -70,13 +77,13 @@ export function HomePage() {
       .slice(0, 14);
   }, [movies]);
 
-  const [slideIndex, setSlideIndex] = useState(0);
+  const [slideState, setSlideState] = useState({ index: 0, direction: 1 });
   const [extrasByMovieId, setExtrasByMovieId] = useState({});
   const [posterFailed, setPosterFailed] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const recentStripRef = useRef(null);
 
-  const safeIndex = plannedMovies.length ? ((slideIndex % plannedMovies.length) + plannedMovies.length) % plannedMovies.length : 0;
+  const safeIndex = plannedMovies.length ? ((slideState.index % plannedMovies.length) + plannedMovies.length) % plannedMovies.length : 0;
   const activeMovie = plannedMovies[safeIndex] || null;
 
   useEffect(() => {
@@ -116,12 +123,18 @@ export function HomePage() {
 
   const goPrev = () => {
     if (plannedMovies.length <= 1) return;
-    setSlideIndex((prev) => (prev - 1 + plannedMovies.length) % plannedMovies.length);
+    setSlideState((prev) => ({
+      index: (prev.index - 1 + plannedMovies.length) % plannedMovies.length,
+      direction: -1
+    }));
   };
 
   const goNext = () => {
     if (plannedMovies.length <= 1) return;
-    setSlideIndex((prev) => (prev + 1) % plannedMovies.length);
+    setSlideState((prev) => ({
+      index: (prev.index + 1) % plannedMovies.length,
+      direction: 1
+    }));
   };
 
   const scrollRecent = (direction) => {
@@ -167,14 +180,20 @@ export function HomePage() {
               className="home-slider"
               tabIndex={0}
             >
-              {activeExtras?.backdrop ? (
-                <div
-                  key={activeMovie.id}
-                  className="home-slider-backdrop"
-                  style={{ backgroundImage: `url("${activeExtras.backdrop.replace(/"/g, '\\"')}")` }}
-                  aria-hidden="true"
-                />
-              ) : null}
+              <AnimatePresence mode="sync">
+                {activeExtras?.backdrop ? (
+                  <motion.div
+                    key={activeMovie.id}
+                    className="home-slider-backdrop"
+                    style={{ backgroundImage: `url("${activeExtras.backdrop.replace(/"/g, '\\"')}")` }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </AnimatePresence>
               <div className="home-slider-ambient" aria-hidden="true" />
               <div className="home-slider-scrim" aria-hidden="true" />
 
@@ -208,12 +227,22 @@ export function HomePage() {
                 </>
               ) : null}
 
-              <div className="home-slider-inner">
-                <button
-                  type="button"
-                  className={`poster-slot home-slider-poster${!activePosterUrl || posterFailed ? " poster-placeholder" : ""}`}
-                  onClick={() => openMoviePage(activeMovie.id)}
+              <AnimatePresence mode="wait" custom={slideState.direction} initial={false}>
+                <motion.div
+                  key={activeMovie.id}
+                  className="home-slider-inner"
+                  custom={slideState.direction}
+                  variants={heroSlideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
+                  <button
+                    type="button"
+                    className={`poster-slot home-slider-poster${!activePosterUrl || posterFailed ? " poster-placeholder" : ""}`}
+                    onClick={() => openMoviePage(activeMovie.id)}
+                  >
                   {activePosterUrl && !posterFailed ? (
                     <img
                       src={activePosterUrl}
@@ -292,7 +321,8 @@ export function HomePage() {
                     ) : null}
                   </div>
                 </div>
-              </div>
+                </motion.div>
+              </AnimatePresence>
 
               {plannedMovies.length > 1 ? (
                 <div className="home-slider-dots" role="tablist" aria-label="Выбор фильма к просмотру">
@@ -305,7 +335,12 @@ export function HomePage() {
                       aria-label={item.title}
                       title={item.title}
                       className={`home-slider-dot${idx === safeIndex ? " is-active" : ""}`}
-                      onClick={() => setSlideIndex(idx)}
+                      onClick={() =>
+                        setSlideState({
+                          index: idx,
+                          direction: idx >= safeIndex ? 1 : -1
+                        })
+                      }
                     />
                   ))}
                 </div>
