@@ -42,6 +42,7 @@ export function MoviePage() {
   const [posterFailed, setPosterFailed] = useState(false);
   const [extras, setExtras] = useState(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [showAllCast, setShowAllCast] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -140,6 +141,7 @@ export function MoviePage() {
     setPosterFailed(false);
     setExtras(null);
     setTrailerOpen(false);
+    setShowAllCast(false);
     setEditing(false);
 
     if (!movie || !tmdbSettings?.tmdbToken) return undefined;
@@ -594,10 +596,21 @@ export function MoviePage() {
                 <span className="movie-section-count">{castCards.length}</span>
               </div>
               <div className="movie-cast-grid">
-                {castCards.map((actor) => (
+                {(showAllCast ? castCards : castCards.slice(0, 12)).map((actor) => (
                   <CastCard key={actor.id} person={actor} />
                 ))}
               </div>
+              {castCards.length > 12 ? (
+                <div className="person-more-wrap">
+                  <button
+                    className="movie-action-pill"
+                    type="button"
+                    onClick={() => setShowAllCast((prev) => !prev)}
+                  >
+                    {showAllCast ? "Свернуть" : `Показать всех (${castCards.length})`}
+                  </button>
+                </div>
+              ) : null}
             </section>
           ) : null}
 

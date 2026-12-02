@@ -283,7 +283,7 @@ export async function fetchTmdbMoviePageExtras(movieId, settings, onProxyUsed) {
   const cast = Array.isArray(movie.credits?.cast)
     ? movie.credits.cast
         .filter((person) => person && person.name)
-        .slice(0, 12)
+        .slice(0, 60)
         .map((person) => ({
           id: person.id,
           name: person.name,
