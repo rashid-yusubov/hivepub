@@ -6324,9 +6324,9 @@ label span {
     bottom: max(14px, env(safe-area-inset-bottom));
     z-index: 90;
     display: grid;
-    grid-template-columns: repeat(4, minmax(68px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
-    gap: 2px;
+    gap: 0;
     width: min(calc(100vw - 24px), 372px);
     padding: 5px;
     border-radius: 999px;
@@ -6337,7 +6337,27 @@ label span {
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
+  .mobile-nav-indicator {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 4);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .mobile-nav-indicator.is-hidden {
+    opacity: 0;
+  }
+
   .mobile-nav-item {
+    position: relative;
+    z-index: 1;
     appearance: none;
     border: 0;
     background: transparent;
@@ -6355,7 +6375,7 @@ label span {
     gap: 3px;
     cursor: pointer;
     min-width: 0;
-    transition: background 160ms ease, color 160ms ease, transform 120ms ease;
+    transition: color 180ms ease, transform 120ms ease;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -6371,7 +6391,6 @@ label span {
   }
 
   .mobile-nav-item.is-active {
-    background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
   }
 
@@ -6412,8 +6431,12 @@ label span {
     color: rgba(17, 24, 39, 0.6);
   }
 
-  :root[data-theme="light"] .mobile-nav-item.is-active {
+  :root[data-theme="light"] .mobile-nav-indicator {
     background: rgba(17, 24, 39, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  :root[data-theme="light"] .mobile-nav-item.is-active {
     color: #111827;
   }
 }

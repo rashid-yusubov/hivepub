@@ -27,6 +27,16 @@ export function MobileBottomNav() {
   const isLibraryActive = onMainCanvas && (activeTab === "watched" || activeTab === "planned");
   const isProfileActive = !commandSearchOpen && Boolean(selectedProfileId);
 
+  const activeIndex = isHomeActive
+    ? 0
+    : isSearchActive
+      ? 1
+      : isLibraryActive
+        ? 2
+        : isProfileActive
+          ? 3
+          : -1;
+
   const navigateTab = (tab) => {
     setCommandSearchOpen(false);
     setAddMovieState({ open: false, stage: "form" });
@@ -39,6 +49,13 @@ export function MobileBottomNav() {
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Нижняя навигация">
+      <span
+        className={`mobile-nav-indicator${activeIndex < 0 ? " is-hidden" : ""}`}
+        style={{
+          transform: `translateX(${Math.max(0, activeIndex) * 100}%)`
+        }}
+        aria-hidden="true"
+      />
       <button
         type="button"
         className={`mobile-nav-item${isHomeActive ? " is-active" : ""}`}
