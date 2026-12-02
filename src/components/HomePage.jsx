@@ -282,10 +282,6 @@ export function HomePage() {
             <div
               className="home-slider"
               tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowLeft") goPrev();
-                if (e.key === "ArrowRight") goNext();
-              }}
             >
               {activeExtras?.backdrop ? (
                 <div
