@@ -1864,9 +1864,9 @@ p,
 }
 
 .movie-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-color: rgba(229, 9, 20, 0.5);
+  outline: none;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 1px #ffffff;
 }
 
 .poster-slot {
@@ -5378,7 +5378,8 @@ label span {
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
-  padding-bottom: 4px;
+  padding: 6px 4px 8px;
+  margin: 0 -4px;
 }
 
 .home-recent-strip::-webkit-scrollbar {
@@ -6526,6 +6527,18 @@ label span {
   }
 }
 
+/* ── Home Primary Accent Button ────────────────────── */
+.home-slider-actions .movie-action-pill-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.home-slider-actions .movie-action-pill-primary:hover {
+  background: #f40612;
+  border-color: #f40612;
+}
+
 /* ── Keyboard Focus Rings ──────────────────────────── */
 .home-recent-card:focus-visible,
 .profile-movie-tile:focus-visible {
@@ -6535,15 +6548,39 @@ label span {
 .home-recent-card:focus-visible .home-recent-poster,
 .profile-movie-tile:focus-visible .profile-movie-poster,
 .home-slider-poster:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: none;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #ffffff;
   transform: translateY(-3px);
 }
 
 .movie-action-pill:focus-visible,
 .home-slider-arrow:focus-visible,
 .home-strip-arrow:focus-visible,
-.movie-cast-card.is-clickable:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.movie-cast-card.is-clickable:focus-visible,
+.sidebar-item:focus-visible,
+.sidebar-search-trigger:focus-visible,
+.sidebar-user-badge:focus-visible,
+.sidebar-auth-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+:root[data-theme="light"] .movie-card:focus-visible,
+:root[data-theme="light"] .home-recent-card:focus-visible .home-recent-poster,
+:root[data-theme="light"] .profile-movie-tile:focus-visible .profile-movie-poster,
+:root[data-theme="light"] .home-slider-poster:focus-visible {
+  border-color: #111827;
+  box-shadow: 0 0 0 2px #111827;
+}
+
+:root[data-theme="light"] .movie-action-pill:focus-visible,
+:root[data-theme="light"] .home-slider-arrow:focus-visible,
+:root[data-theme="light"] .home-strip-arrow:focus-visible,
+:root[data-theme="light"] .movie-cast-card.is-clickable:focus-visible,
+:root[data-theme="light"] .sidebar-item:focus-visible,
+:root[data-theme="light"] .sidebar-search-trigger:focus-visible,
+:root[data-theme="light"] .sidebar-user-badge:focus-visible,
+:root[data-theme="light"] .sidebar-auth-button:focus-visible {
+  box-shadow: 0 0 0 2px #111827;
 }
