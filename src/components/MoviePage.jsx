@@ -15,7 +15,6 @@ import {
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
-import { isEditableTarget } from "../hooks/useKeyboardNavigation";
 
 function CastCard({ person }) {
   const { openPersonPage } = useApp();
