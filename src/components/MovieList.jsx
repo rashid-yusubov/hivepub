@@ -155,159 +155,152 @@ export function MovieList() {
   };
 
   return (
-    <main className="board collection-board-bleed">
+    <main className="board">
       <section ref={boardRef} id="collection-panel" className="panel collection-panel" aria-labelledby="collection-title">
-        <div className="collection-hero-bleed">
-          <div className="collection-hero-ambient" aria-hidden="true" />
-          <div className="collection-hero-scrim" aria-hidden="true" />
-          <div className="collection-hero-inner">
-            <div className="panel-heading">
-              <div className="panel-heading-main">
-                <h1 id="collection-title" className="panel-title">
-                  {isPlannedTab ? "К просмотру" : "Просмотренные фильмы"}
-                </h1>
-                <div className="mobile-library-tabs" role="tablist" aria-label="Раздел библиотеки">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={!isPlannedTab}
-                    className={`mobile-library-tab${!isPlannedTab ? " is-active" : ""}`}
-                    onClick={() => setActiveTab("watched")}
-                  >
-                    Просмотренные
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isPlannedTab}
-                    className={`mobile-library-tab${isPlannedTab ? " is-active" : ""}`}
-                    onClick={() => setActiveTab("planned")}
-                  >
-                    К просмотру
-                  </button>
-                </div>
-              </div>
-              {currentUser && isPlannedTab ? (
-                <div className="panel-actions">
-                  <button
-                    id="open-add-movie"
-                    className="button button-primary"
-                    type="button"
-                    onClick={() => setCommandSearchOpen(true)}
-                  >
-                    <span className="button-content">
-                      <Plus size={16} className="button-icon" aria-hidden="true" />
-                      <span>Предложить фильм</span>
-                    </span>
-                  </button>
-                </div>
-              ) : null}
+        <div className="panel-heading">
+          <div className="panel-heading-main">
+            <h1 id="collection-title" className="panel-title">
+              {isPlannedTab ? "К просмотру" : "Просмотренные фильмы"}
+            </h1>
+            <div className="mobile-library-tabs" role="tablist" aria-label="Раздел библиотеки">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isPlannedTab}
+                className={`mobile-library-tab${!isPlannedTab ? " is-active" : ""}`}
+                onClick={() => setActiveTab("watched")}
+              >
+                Просмотренные
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isPlannedTab}
+                className={`mobile-library-tab${isPlannedTab ? " is-active" : ""}`}
+                onClick={() => setActiveTab("planned")}
+              >
+                К просмотру
+              </button>
             </div>
-
-            <div className="toolbar">
-              <div className="filter-group">
-                <button
-                  id="open-filter"
-                  className="button button-secondary"
-                  type="button"
-                  onClick={() => setFilterOpen(true)}
-                >
-                  <span className="button-content">
-                    <SlidersHorizontal size={15} className="button-icon" aria-hidden="true" />
-                    <span>Фильтр</span>
-                    {activeFilterCount > 0 ? <span className="filter-badge">{activeFilterCount}</span> : null}
-                  </span>
-                </button>
-                <select
-                  id="sort-select"
-                  aria-label="Сортировать"
-                  value={effectiveSortBy}
-                  onChange={(e) => updateFilterState({ sortBy: e.target.value })}
-                >
-                  {isPlannedTab ? (
-                    <>
-                      <option value="added">По дате добавления</option>
-                      <option value="released">По году выхода</option>
-                      <option value="runtime">По длительности</option>
-                      <option value="title">По названию</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="released">По дате выхода</option>
-                      <option value="watched">По дате просмотра</option>
-                      <option value="rating">По рейтингу</option>
-                      <option value="title">По названию</option>
-                    </>
-                  )}
-                </select>
-                <button
-                  id="sort-direction"
-                  className="sort-toggle"
-                  type="button"
-                  aria-label="Порядок сортировки"
-                  aria-pressed={filterState.sortDirection === "asc"}
-                  onClick={() =>
-                    updateFilterState((prev) => ({
-                      ...prev,
-                      sortDirection: prev.sortDirection === "asc" ? "desc" : "asc"
-                    }))
-                  }
-                >
-                  <span className="sort-toggle-track">
-                    {filterState.sortDirection === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-                  </span>
-                </button>
-                {isPlannedTab && currentUser ? (
-                  <select
-                    className="profile-filter-select catalog-proposer-select"
-                    aria-label="Фильтр по участнику"
-                    value={proposerFilter}
-                    onChange={(e) => {
-                      setProposerFilter(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                  >
-                    <option value="all">Все участники</option>
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {getUserLabel(u)}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-              </div>
-
-              <div className="catalog-view-switch" role="group" aria-label="Вид списка">
-                <button
-                  type="button"
-                  className={`catalog-view-btn${viewMode === "list" ? " is-active" : ""}`}
-                  aria-label="Список"
-                  aria-pressed={viewMode === "list"}
-                  title="Список"
-                  onClick={() => handleViewModeChange("list")}
-                >
-                  <LayoutList size={16} aria-hidden="true" />
-                  <span>Список</span>
-                </button>
-                <button
-                  type="button"
-                  className={`catalog-view-btn${viewMode === "grid" ? " is-active" : ""}`}
-                  aria-label="Сетка"
-                  aria-pressed={viewMode === "grid"}
-                  title="Сетка"
-                  onClick={() => handleViewModeChange("grid")}
-                >
-                  <LayoutGrid size={16} aria-hidden="true" />
-                  <span>Сетка</span>
-                </button>
-              </div>
+          </div>
+          {currentUser && isPlannedTab ? (
+            <div className="panel-actions">
+              <button
+                id="open-add-movie"
+                className="button button-primary"
+                type="button"
+                onClick={() => setCommandSearchOpen(true)}
+              >
+                <span className="button-content">
+                  <Plus size={16} className="button-icon" aria-hidden="true" />
+                  <span>Предложить фильм</span>
+                </span>
+              </button>
             </div>
+          ) : null}
+        </div>
 
-            <div id="filter-summary" className="filter-summary">{summary}</div>
+        <div className="toolbar">
+          <div className="filter-group">
+            <button
+              id="open-filter"
+              className="button button-secondary"
+              type="button"
+              onClick={() => setFilterOpen(true)}
+            >
+              <span className="button-content">
+                <SlidersHorizontal size={15} className="button-icon" aria-hidden="true" />
+                <span>Фильтр</span>
+                {activeFilterCount > 0 ? <span className="filter-badge">{activeFilterCount}</span> : null}
+              </span>
+            </button>
+            <select
+              id="sort-select"
+              aria-label="Сортировать"
+              value={effectiveSortBy}
+              onChange={(e) => updateFilterState({ sortBy: e.target.value })}
+            >
+              {isPlannedTab ? (
+                <>
+                  <option value="added">По дате добавления</option>
+                  <option value="released">По году выхода</option>
+                  <option value="runtime">По длительности</option>
+                  <option value="title">По названию</option>
+                </>
+              ) : (
+                <>
+                  <option value="released">По дате выхода</option>
+                  <option value="watched">По дате просмотра</option>
+                  <option value="rating">По рейтингу</option>
+                  <option value="title">По названию</option>
+                </>
+              )}
+            </select>
+            <button
+              id="sort-direction"
+              className="sort-toggle"
+              type="button"
+              aria-label="Порядок сортировки"
+              aria-pressed={filterState.sortDirection === "asc"}
+              onClick={() =>
+                updateFilterState((prev) => ({
+                  ...prev,
+                  sortDirection: prev.sortDirection === "asc" ? "desc" : "asc"
+                }))
+              }
+            >
+              <span className="sort-toggle-track">
+                {filterState.sortDirection === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+              </span>
+            </button>
+            {isPlannedTab && currentUser ? (
+              <select
+                className="profile-filter-select catalog-proposer-select"
+                aria-label="Фильтр по участнику"
+                value={proposerFilter}
+                onChange={(e) => {
+                  setProposerFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="all">Все участники</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {getUserLabel(u)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+
+          <div className="catalog-view-switch" role="group" aria-label="Вид списка">
+            <button
+              type="button"
+              className={`catalog-view-btn${viewMode === "list" ? " is-active" : ""}`}
+              aria-label="Список"
+              aria-pressed={viewMode === "list"}
+              title="Список"
+              onClick={() => handleViewModeChange("list")}
+            >
+              <LayoutList size={16} aria-hidden="true" />
+              <span>Список</span>
+            </button>
+            <button
+              type="button"
+              className={`catalog-view-btn${viewMode === "grid" ? " is-active" : ""}`}
+              aria-label="Сетка"
+              aria-pressed={viewMode === "grid"}
+              title="Сетка"
+              onClick={() => handleViewModeChange("grid")}
+            >
+              <LayoutGrid size={16} aria-hidden="true" />
+              <span>Сетка</span>
+            </button>
           </div>
         </div>
 
-        <div className="collection-body-wrap">
+        <div id="filter-summary" className="filter-summary">{summary}</div>
+
         <div id="movie-list" className={viewMode === "grid" ? "movie-grid" : "movie-list"} aria-live="polite">
           {!pagedMovies.length ? (
             <div className="empty-state">
@@ -366,7 +359,6 @@ export function MovieList() {
             </button>
           </nav>
         ) : null}
-        </div>
       </section>
     </main>
   );
