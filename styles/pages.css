@@ -134,17 +134,16 @@
   grid-template-columns: 170px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
-  padding: 26px;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(640px 260px at 0% 0%, rgba(229, 9, 20, 0.1), transparent 65%),
-    rgba(255, 255, 255, 0.025);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 
 .person-hero-photo {
   width: 170px;
   border-radius: var(--radius-lg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
 .person-hero-info {
@@ -167,11 +166,43 @@
   color: var(--muted-strong);
 }
 
+.person-hero-bio-wrap {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
 .person-hero-bio {
   margin: 4px 0 0;
   font-size: 0.92rem;
   line-height: 1.6;
   color: var(--muted-strong);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.person-hero-bio.is-expanded {
+  display: block;
+  overflow: visible;
+}
+
+.person-bio-toggle {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 140ms ease;
+}
+
+.person-bio-toggle:hover {
+  opacity: 1;
+  text-decoration: underline;
 }
 
 .person-club-tag {
@@ -199,9 +230,7 @@
 }
 
 :root[data-theme="light"] .person-hero {
-  background:
-    radial-gradient(640px 260px at 0% 0%, rgba(229, 9, 20, 0.07), transparent 65%),
-    #f9fafb;
+  background: transparent;
 }
 
 @media (max-width: 680px) {

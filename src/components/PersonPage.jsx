@@ -85,11 +85,13 @@ export function PersonPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showAllCast, setShowAllCast] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
 
   useEffect(() => {
     setPerson(null);
     setError("");
     setShowAllCast(false);
+    setBioExpanded(false);
 
     if (!selectedPersonId) {
       setLoading(false);
@@ -199,43 +201,93 @@ export function PersonPage() {
     : "";
 
   const visibleCast = showAllCast ? person.castCredits : person.castCredits.slice(0, 18);
+  const heroBackdropUrl = person.profile || "";
+  const isLongBio = Boolean(person.biography && person.biography.length > 260);
+  const departmentLabel = getDepartmentLabel(person.knownForDepartment);
 
   return (
-    <main className="board profile-board">
+    <main className="board profile-board profile-board-bleed">
       <div className="profile-page-wrap">
-        <section className="person-hero">
-          <div className={`poster-slot person-hero-photo${!person.profile ? " poster-placeholder" : ""}`}>
-            {person.profile ? (
-              <img src={person.profile} alt={person.name} />
-            ) : (
-              <User size={44} aria-hidden="true" />
-            )}
+        <section className="profile-hero-bleed">
+          {heroBackdropUrl ? (
+            <div
+              className="profile-hero-backdrop"
+              style={{ backgroundImage: `url("${heroBackdropUrl.replace(/"/g, '\\"')}")` }}
+              aria-hidden="true"
+            />
+          ) : null}
+          <div className="profile-hero-ambient" aria-hidden="true" />
+          <div className="profile-hero-scrim" aria-hidden="true" />
+
+          <div className="profile-hero-inner">
+            <section className="person-hero">
+              <div className={`poster-slot person-hero-photo${!person.profile ? " poster-placeholder" : ""}`}>
+                {person.profile ? (
+                  <img src={person.profile} alt={person.name} />
+                ) : (
+                  <User size={44} aria-hidden="true" />
+                )}
+              </div>
+
+              <div className="person-hero-info">
+                <div className="profile-hero-title-row">
+                  <h1 className="profile-hero-name">{person.name}</h1>
+                  <span className="profile-role-badge">{departmentLabel}</span>
+                </div>
+
+                <div className="person-hero-facts">
+                  {birthLabel ? (
+                    <span className="person-hero-fact">
+                      <Calendar size={14} aria-hidden="true" />
+                      <span>{birthLabel}</span>
+                    </span>
+                  ) : null}
+                  {person.placeOfBirth ? (
+                    <span className="person-hero-fact">
+                      <MapPin size={14} aria-hidden="true" />
+                      <span>{person.placeOfBirth}</span>
+                    </span>
+                  ) : null}
+                </div>
+
+                {person.biography ? (
+                  <div className="person-hero-bio-wrap">
+                    <p className={`person-hero-bio${bioExpanded ? " is-expanded" : ""}`}>
+                      {person.biography}
+                    </p>
+                    {isLongBio ? (
+                      <button
+                        type="button"
+                        className="person-bio-toggle"
+                        onClick={() => setBioExpanded((prev) => !prev)}
+                      >
+                        {bioExpanded ? "Свернуть" : "Читать полностью"}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </section>
           </div>
+        </section>
 
-          <div className="person-hero-info">
-            <div className="profile-hero-title-row">
-              <h1 className="profile-hero-name">{person.name}</h1>
-              <span className="profile-role-badge">{getDepartmentLabel(person.knownForDepartment)}</span>
-            </div>
-
-            <div className="person-hero-facts">
-              {birthLabel ? (
-                <span className="person-hero-fact">
-                  <Calendar size={14} aria-hidden="true" />
-                  <span>{birthLabel}</span>
-                </span>
-              ) : null}
-              {person.placeOfBirth ? (
-                <span className="person-hero-fact">
-                  <MapPin size={14} aria-hidden="true" />
-                  <span>{person.placeOfBirth}</span>
-                </span>
-              ) : null}
-            </div>
-
-            {person.biography ? (
-              <p className="person-hero-bio">{person.biography}</p>
-            ) : null}
+        <div className="profile-body-wrap">
+        <section className="profile-stats-grid" aria-label="Статистика персоны">
+          <div className="profile-stat-card">
+            <span className="profile-stat-label">В коллекции клуба</span>
+            <strong className="profile-stat-value">{clubAppearances.length}</strong>
+          </div>
+          <div className="profile-stat-card">
+            <span className="profile-stat-label">Актёрских работ</span>
+            <strong className="profile-stat-value">{person.castCredits.length}</strong>
+          </div>
+          <div className="profile-stat-card">
+            <span className="profile-stat-label">Режиссёрских работ</span>
+            <strong className="profile-stat-value">{person.crewCredits.length}</strong>
+          </div>
+          <div className="profile-stat-card">
+            <span className="profile-stat-label">Основное амплуа</span>
+            <strong className="profile-stat-value profile-stat-genre">{departmentLabel}</strong>
           </div>
         </section>
 
@@ -316,6 +368,7 @@ export function PersonPage() {
             ) : null}
           </section>
         ) : null}
+        </div>
       </div>
     </main>
   );
