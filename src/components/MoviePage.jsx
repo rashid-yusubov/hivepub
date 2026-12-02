@@ -13,79 +13,10 @@ import {
   readImageFileAsDataUrl
 } from "../lib/utils";
 import { TrailerDialog } from "./TrailerDialog";
+import { CastCard } from "./movie/CastCard";
+import { MovieRatingsSection } from "./movie/MovieRatingsSection";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
-
-function CastCard({ person }) {
-  const { openPersonPage } = useApp();
-  const [hovered, setHovered] = useState(false);
-  const [popupPos, setPopupPos] = useState("above"); // "above" | "below"
-  const cardRef = useRef(null);
-
-  const numericId = Number(person.id);
-  const isClickable = Number.isFinite(numericId) && numericId > 0;
-
-  function handleMouseEnter() {
-    if (cardRef.current) {
-      const rect = cardRef.current.getBoundingClientRect();
-      // show below if not enough space above (200px popup height)
-      setPopupPos(rect.top < 220 ? "below" : "above");
-    }
-    setHovered(true);
-  }
-
-  function handleOpen() {
-    if (!isClickable) return;
-    setHovered(false);
-    openPersonPage(numericId);
-  }
-
-  return (
-    <div
-      ref={cardRef}
-      className={`movie-cast-card${hovered ? " cast-card-hovered" : ""}${isClickable ? " is-clickable" : ""}`}
-      role={isClickable ? "button" : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={() => setHovered(false)}
-      onClick={handleOpen}
-      onKeyDown={(e) => {
-        if (isClickable && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          handleOpen();
-        }
-      }}
-    >
-      <div className="movie-cast-photo">
-        {person.profile ? (
-          <img src={person.profile} alt={person.name} loading="lazy" />
-        ) : (
-          <span>{person.name.slice(0, 1).toUpperCase()}</span>
-        )}
-      </div>
-      <div className="movie-cast-meta">
-        <strong>{person.name}</strong>
-        {person.role ? <span>{person.role}</span> : null}
-      </div>
-
-      {hovered && (
-        <div className={`cast-popup cast-popup-${popupPos}`}>
-          <div className="cast-popup-photo">
-            {person.profile ? (
-              <img src={person.profile} alt={person.name} />
-            ) : (
-              <span>{person.name.slice(0, 1).toUpperCase()}</span>
-            )}
-          </div>
-          <div className="cast-popup-info">
-            <strong className="cast-popup-name">{person.name}</strong>
-            {person.role ? <span className="cast-popup-role">{person.role}</span> : null}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function MoviePage() {
   const {
@@ -670,97 +601,19 @@ export function MoviePage() {
             </section>
           ) : null}
 
-          {editing && form.status !== "planned" ? (
-            <section className="movie-clean-section">
-              <div className="movie-section-head">
-                <h2 className="movie-section-title">Оценки участников</h2>
-                <span className="movie-section-count">Шаг 0.5 (от 0.5 до 10)</span>
-              </div>
-              <div className="movie-ratings-row">
-                {users.map((user) => (
-                  <div key={user.id} className="movie-rating-chip movie-rating-chip-edit">
-                    <span className="movie-rating-chip-user">
-                      <UserAvatar user={user} size="xs" />
-                      <strong>{getUserLabel(user)}</strong>
-                    </span>
-                    <input
-                      type="number"
-                      className="movie-inline-score-input"
-                      min="0.5"
-                      max="10"
-                      step="0.5"
-                      placeholder="—"
-                      value={ratingsInput[user.id] ?? ""}
-                      onChange={(e) =>
-                        setRatingsInput((prev) => ({
-                          ...prev,
-                          [user.id]: e.target.value
-                        }))
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : !planned ? (
-            <section className="movie-clean-section">
-              <div className="movie-section-head">
-                <h2 className="movie-section-title">Оценки участников</h2>
-                <span className="movie-section-count">Всего: {ratingEntries.length}</span>
-              </div>
-              {!ratingEntries.length ? (
-                <p className="panel-hint">Оценок пока нет.</p>
-              ) : (
-                <div className="movie-ratings-row">
-                  {ratingEntries.map(([userId, item], index) => {
-                    const matchedUser = currentUser ? (users.find((u) => u.id === userId) || null) : null;
-                    const label = currentUser
-                      ? (matchedUser ? getUserLabel(matchedUser) : (item.userLabel || item.userEmail || userId))
-                      : `Участник #${index + 1}`;
-                    const avatarUser = currentUser
-                      ? (matchedUser || { displayName: label, email: item.userEmail || label })
-                      : { displayName: "Участник" };
-                    return (
-                      <UserHoverCard
-                        key={userId}
-                        userId={currentUser ? userId : ""}
-                        user={avatarUser}
-                        fallbackLabel={label}
-                        className="movie-rating-chip-hover"
-                      >
-                        <div className="movie-rating-chip">
-                          <span className="movie-rating-chip-user">
-                            <UserAvatar user={avatarUser} size="xs" />
-                            <strong>{label}</strong>
-                          </span>
-                          <span className="movie-rating-chip-right">
-                            <span className={`movie-rating-chip-score ${getRatingToneClass(item.value)}`}>
-                              <Star size={11} fill="currentColor" aria-hidden="true" />
-                              <span>{Number(item.value || 0).toFixed(1)}</span>
-                            </span>
-                            {isAdmin ? (
-                              <button
-                                className="movie-rating-chip-delete"
-                                type="button"
-                                title="Удалить оценку"
-                                aria-label={`Удалить оценку пользователя ${label}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void deleteRating(movie.id, userId);
-                                }}
-                              >
-                                <X size={13} />
-                              </button>
-                            ) : null}
-                          </span>
-                        </div>
-                      </UserHoverCard>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          ) : null}
+          <MovieRatingsSection
+            editing={editing}
+            formStatus={form.status}
+            planned={planned}
+            users={users}
+            ratingsInput={ratingsInput}
+            setRatingsInput={setRatingsInput}
+            ratingEntries={ratingEntries}
+            currentUser={currentUser}
+            isAdmin={isAdmin}
+            movieId={movie.id}
+            onDeleteRating={deleteRating}
+          />
         </div>
       </WrapperTag>
 
