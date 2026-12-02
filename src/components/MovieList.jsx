@@ -276,7 +276,7 @@ export function MovieList() {
               </p>
             </div>
           ) : (
-            pagedMovies.map((movie, idx) => <MovieCard key={movie.id} movie={movie} index={idx} />)
+            pagedMovies.map((movie) => <MovieCard key={movie.id} movie={movie} />)
           )}
         </div>
 

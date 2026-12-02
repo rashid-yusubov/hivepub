@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark, Film, Home, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, User, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getUserLabel } from "../lib/utils";
@@ -60,28 +60,6 @@ export function Sidebar() {
 
   const plannedCount = movies.filter((m) => m.status === "planned").length;
   const watchedCount = movies.length - plannedCount;
-  const tabListRef = useRef(null);
-  const [pillStyle, setPillStyle] = useState({ top: 0, height: 40, ready: false });
-
-  useLayoutEffect(() => {
-    const container = tabListRef.current;
-    if (!container) return undefined;
-
-    const updatePill = () => {
-      const activeBtn = container.querySelector(".sidebar-item.is-active");
-      if (!activeBtn) return;
-      setPillStyle({
-        top: activeBtn.offsetTop,
-        height: activeBtn.offsetHeight,
-        ready: true
-      });
-    };
-
-    updatePill();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updatePill) : null;
-    ro?.observe(container);
-    return () => ro?.disconnect();
-  }, [activeTab, collapsed]);
 
   const handleSearchClick = () => {
     if (collapsed) {
@@ -221,17 +199,7 @@ export function Sidebar() {
 
           <nav className="sidebar-nav" aria-label="Разделы">
             <div className="sidebar-group">
-              <div ref={tabListRef} className="sidebar-group-items" role="tablist" aria-label="Разделы фильмов">
-                {pillStyle.ready ? (
-                  <span
-                    className="sidebar-active-pill"
-                    style={{
-                      transform: `translateY(${pillStyle.top}px)`,
-                      height: `${pillStyle.height}px`
-                    }}
-                    aria-hidden="true"
-                  />
-                ) : null}
+              <div className="sidebar-group-items" role="tablist" aria-label="Разделы фильмов">
                 <button
                   className={`sidebar-item${activeTab === "home" ? " is-active" : ""}`}
                   type="button"

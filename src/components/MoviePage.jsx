@@ -15,8 +15,9 @@ import {
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
+import { isEditableTarget } from "../hooks/useKeyboardNavigation";
 
-function CastCard({ person, index = 0 }) {
+function CastCard({ person }) {
   const { openPersonPage } = useApp();
   const [hovered, setHovered] = useState(false);
   const [popupPos, setPopupPos] = useState("above"); // "above" | "below"
@@ -43,8 +44,7 @@ function CastCard({ person, index = 0 }) {
   return (
     <div
       ref={cardRef}
-      className={`movie-cast-card anim-stagger-item${hovered ? " cast-card-hovered" : ""}${isClickable ? " is-clickable" : ""}`}
-      style={{ "--stagger-i": index }}
+      className={`movie-cast-card${hovered ? " cast-card-hovered" : ""}${isClickable ? " is-clickable" : ""}`}
       role={isClickable ? "button" : undefined}
       tabIndex={isClickable ? 0 : undefined}
       onMouseEnter={handleMouseEnter}
@@ -650,8 +650,8 @@ export function MoviePage() {
                 ) : null}
               </div>
               <div className="movie-cast-grid">
-                {directorCards.map((director, idx) => (
-                  <CastCard key={director.id} person={director} index={idx} />
+                {directorCards.map((director) => (
+                  <CastCard key={director.id} person={director} />
                 ))}
               </div>
             </section>
@@ -664,8 +664,8 @@ export function MoviePage() {
                 <span className="movie-section-count">{castCards.length}</span>
               </div>
               <div className="movie-cast-grid">
-                {castCards.map((actor, idx) => (
-                  <CastCard key={actor.id} person={actor} index={idx} />
+                {castCards.map((actor) => (
+                  <CastCard key={actor.id} person={actor} />
                 ))}
               </div>
             </section>
@@ -729,10 +729,7 @@ export function MoviePage() {
                         fallbackLabel={label}
                         className="movie-rating-chip-hover"
                       >
-                        <div
-                          className="movie-rating-chip anim-stagger-item"
-                          style={{ "--stagger-i": index }}
-                        >
+                        <div className="movie-rating-chip">
                           <span className="movie-rating-chip-user">
                             <UserAvatar user={avatarUser} size="xs" />
                             <strong>{label}</strong>

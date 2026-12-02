@@ -51,32 +51,6 @@ function AppShell() {
 
   const showPreloader = !(authReady && minDelayPassed);
 
-  const viewKey = addMovieState.open
-    ? "add-movie"
-    : selectedMovieId
-      ? `movie-${selectedMovieId}`
-      : selectedPersonId
-        ? `person-${selectedPersonId}`
-        : selectedProfileId
-          ? `profile-${selectedProfileId}`
-          : activeTab === "home" && !searchQuery.trim()
-            ? "home"
-            : `list-${activeTab}`;
-
-  const currentView = addMovieState.open ? (
-    <AddMoviePage />
-  ) : selectedMovieId ? (
-    <MoviePage />
-  ) : selectedPersonId ? (
-    <PersonPage />
-  ) : selectedProfileId ? (
-    <ProfilePage />
-  ) : activeTab === "home" && !searchQuery.trim() ? (
-    <HomePage />
-  ) : (
-    <MovieList />
-  );
-
   return (
     <>
       <div id="app-preloader" className={`app-preloader${showPreloader ? "" : " is-hidden"}`} aria-hidden={!showPreloader}>
@@ -85,9 +59,19 @@ function AppShell() {
 
       <div id="app-shell" className="page-shell">
         <Sidebar />
-        <div key={viewKey} className="app-view-transition">
-          {currentView}
-        </div>
+        {addMovieState.open ? (
+          <AddMoviePage />
+        ) : selectedMovieId ? (
+          <MoviePage />
+        ) : selectedPersonId ? (
+          <PersonPage />
+        ) : selectedProfileId ? (
+          <ProfilePage />
+        ) : activeTab === "home" && !searchQuery.trim() ? (
+          <HomePage />
+        ) : (
+          <MovieList />
+        )}
       </div>
 
       <AuthDialog />

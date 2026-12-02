@@ -238,34 +238,12 @@ export function SearchDialog() {
     }
   };
 
-  const [rendered, setRendered] = useState(commandSearchOpen);
-  const [closing, setClosing] = useState(false);
-
-  useEffect(() => {
-    if (commandSearchOpen) {
-      setClosing(false);
-      setRendered(true);
-      return undefined;
-    }
-    if (!rendered) return undefined;
-    setClosing(true);
-    const id = window.setTimeout(() => {
-      setRendered(false);
-      setClosing(false);
-    }, 160);
-    return () => window.clearTimeout(id);
-  }, [commandSearchOpen, rendered]);
-
-  if (!rendered) return null;
+  if (!commandSearchOpen) return null;
 
   let runningIdx = 0;
 
   return (
-    <div
-      className={`spotlight-backdrop${closing ? " is-closing" : ""}`}
-      onMouseDown={closeSearch}
-      role="presentation"
-    >
+    <div className="spotlight-backdrop" onMouseDown={closeSearch} role="presentation">
       <div
         className="spotlight-dialog"
         role="dialog"

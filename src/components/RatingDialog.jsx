@@ -31,7 +31,6 @@ export function RatingDialog() {
 
   const [value, setValue] = useState(existingValue);
   const [hoverValue, setHoverValue] = useState(null);
-  const [poppingStar, setPoppingStar] = useState(null);
 
   useEffect(() => {
     setValue(existingValue);
@@ -112,17 +111,11 @@ export function RatingDialog() {
                   <button
                     key={star}
                     type="button"
-                    className={`rating-star${poppingStar === star ? " is-popping" : ""}`}
+                    className="rating-star"
                     data-fill={fill}
                     aria-label={`Поставить ${star}`}
                     onMouseMove={(e) => setHoverValue(getPointerValue(star, e))}
-                    onClick={(e) => {
-                      setValue(getPointerValue(star, e));
-                      setPoppingStar(star);
-                      window.setTimeout(() => {
-                        setPoppingStar((prev) => (prev === star ? null : prev));
-                      }, 260);
-                    }}
+                    onClick={(e) => setValue(getPointerValue(star, e))}
                   >
                     <span className="rating-star-icon" aria-hidden="true">
                       <StarSvg fill={fill} />

@@ -7,18 +7,13 @@ import { ModalDialog, ModalHeader } from "./ModalDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
-function RecentMovieTile({ movie, tmdbSettings, onOpen, index = 0 }) {
+function RecentMovieTile({ movie, tmdbSettings, onOpen }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
   const avg = getAverageRating(movie);
 
   return (
-    <button
-      className="home-recent-card anim-stagger-item"
-      style={{ "--stagger-i": index }}
-      type="button"
-      onClick={() => onOpen(movie.id)}
-    >
+    <button className="home-recent-card" type="button" onClick={() => onOpen(movie.id)}>
       <div className={`poster-slot home-recent-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
         {posterUrl && !posterFailed ? (
           <img
@@ -75,13 +70,13 @@ export function HomePage() {
       .slice(0, 14);
   }, [movies]);
 
-  const [slideState, setSlideState] = useState({ index: 0, direction: 1 });
+  const [slideIndex, setSlideIndex] = useState(0);
   const [extrasByMovieId, setExtrasByMovieId] = useState({});
   const [posterFailed, setPosterFailed] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const recentStripRef = useRef(null);
 
-  const safeIndex = plannedMovies.length ? ((slideState.index % plannedMovies.length) + plannedMovies.length) % plannedMovies.length : 0;
+  const safeIndex = plannedMovies.length ? ((slideIndex % plannedMovies.length) + plannedMovies.length) % plannedMovies.length : 0;
   const activeMovie = plannedMovies[safeIndex] || null;
 
   useEffect(() => {
@@ -121,18 +116,12 @@ export function HomePage() {
 
   const goPrev = () => {
     if (plannedMovies.length <= 1) return;
-    setSlideState((prev) => ({
-      index: (prev.index - 1 + plannedMovies.length) % plannedMovies.length,
-      direction: -1
-    }));
+    setSlideIndex((prev) => (prev - 1 + plannedMovies.length) % plannedMovies.length);
   };
 
   const goNext = () => {
     if (plannedMovies.length <= 1) return;
-    setSlideState((prev) => ({
-      index: (prev.index + 1) % plannedMovies.length,
-      direction: 1
-    }));
+    setSlideIndex((prev) => (prev + 1) % plannedMovies.length);
   };
 
   const scrollRecent = (direction) => {
@@ -185,9 +174,7 @@ export function HomePage() {
                   style={{ backgroundImage: `url("${activeExtras.backdrop.replace(/"/g, '\\"')}")` }}
                   aria-hidden="true"
                 />
-              ) : (
-                <div className="home-slider-backdrop is-loading-shimmer" aria-hidden="true" />
-              )}
+              ) : null}
               <div className="home-slider-ambient" aria-hidden="true" />
               <div className="home-slider-scrim" aria-hidden="true" />
 
@@ -221,11 +208,7 @@ export function HomePage() {
                 </>
               ) : null}
 
-              <div
-                key={activeMovie.id}
-                className="home-slider-inner"
-                data-direction={slideState.direction > 0 ? "next" : "prev"}
-              >
+              <div className="home-slider-inner">
                 <button
                   type="button"
                   className={`poster-slot home-slider-poster${!activePosterUrl || posterFailed ? " poster-placeholder" : ""}`}
@@ -322,12 +305,7 @@ export function HomePage() {
                       aria-label={item.title}
                       title={item.title}
                       className={`home-slider-dot${idx === safeIndex ? " is-active" : ""}`}
-                      onClick={() =>
-                        setSlideState({
-                          index: idx,
-                          direction: idx >= safeIndex ? 1 : -1
-                        })
-                      }
+                      onClick={() => setSlideIndex(idx)}
                     />
                   ))}
                 </div>
@@ -377,13 +355,12 @@ export function HomePage() {
             <p className="panel-hint">Просмотренных фильмов пока нет.</p>
           ) : (
             <div ref={recentStripRef} className="home-recent-strip">
-              {recentWatched.map((movie, idx) => (
+              {recentWatched.map((movie) => (
                 <RecentMovieTile
                   key={movie.id}
                   movie={movie}
                   tmdbSettings={tmdbSettings}
                   onOpen={openMoviePage}
-                  index={idx}
                 />
               ))}
             </div>

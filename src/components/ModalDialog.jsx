@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 export function ModalHeader({ title, subtitle, onClose, leftAction = null }) {
@@ -22,46 +22,26 @@ export function ModalHeader({ title, subtitle, onClose, leftAction = null }) {
 
 export function ModalDialog({ open, onClose, className = "", children }) {
   const ref = useRef(null);
-  const [rendered, setRendered] = useState(open);
-  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setClosing(false);
-      setRendered(true);
-      return undefined;
-    }
-
-    if (!rendered) return undefined;
-    setClosing(true);
-    const id = window.setTimeout(() => {
-      const dialog = ref.current;
-      if (dialog?.open) {
-        dialog.close();
-      }
-      setRendered(false);
-      setClosing(false);
-    }, 170);
-    return () => window.clearTimeout(id);
-  }, [open, rendered]);
-
-  useEffect(() => {
-    if (!rendered || closing) return undefined;
     const dialog = ref.current;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-    return undefined;
-  }, [rendered, closing]);
+    if (!dialog) return;
 
-  if (!rendered) {
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  if (!open) {
     return null;
   }
 
   return (
     <dialog
       ref={ref}
-      className={`dialog ${closing ? "is-closing " : ""}${className}`.trim()}
+      className={`dialog ${className}`.trim()}
       onCancel={(e) => {
         e.preventDefault();
         onClose?.();
