@@ -519,24 +519,29 @@ h3 {
 }
 
 .toolbar {
+  display: flex;
   margin-bottom: var(--space-3);
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px 14px;
 }
 
 .filter-group {
-  display: grid;
-  grid-template-columns: max-content 230px 52px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 #open-filter,
 #sort-select,
-#sort-direction {
-  min-height: 48px;
+#sort-direction,
+.catalog-proposer-select {
+  min-height: 44px;
+  height: 44px;
 }
 
 #open-filter {
@@ -545,15 +550,19 @@ h3 {
 }
 
 #sort-select {
-  width: 230px;
-  min-width: 230px;
-  flex: 0 0 auto;
+  width: 220px;
+  min-width: 180px;
+  flex: 0 1 auto;
 }
 
 #sort-direction {
-  width: 52px;
-  min-width: 52px;
+  width: 46px;
+  min-width: 46px;
   flex: 0 0 auto;
+}
+
+.catalog-proposer-select {
+  min-width: 170px;
 }
 
 .sort-toggle {
@@ -1239,19 +1248,24 @@ p,
 
 .movie-list {
   display: grid;
-  gap: var(--space-4);
+  gap: 14px;
+}
+
+.movie-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 20px 16px;
 }
 
 .movie-card {
   display: grid;
-  grid-template-columns: 174px minmax(0, 1fr);
+  grid-template-columns: 132px minmax(0, 1fr);
   gap: var(--space-4);
   align-items: stretch;
-  max-height: 295px;
+  max-height: 226px;
   padding: var(--space-3);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
-  /*background: var(--panel-strong);*/
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
@@ -1259,9 +1273,9 @@ p,
 }
 
 .movie-card > .poster-slot {
-  width: 174px;
-  height: 263px;
-  min-height: 263px;
+  width: 132px;
+  height: 198px;
+  min-height: 198px;
   aspect-ratio: auto;
 }
 
@@ -1500,9 +1514,10 @@ p,
 
 .movie-description {
   display: -webkit-box;
-  margin-top: 12px;
+  margin-top: 10px;
   order: 3;
   flex: 1 1 auto;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 100%;

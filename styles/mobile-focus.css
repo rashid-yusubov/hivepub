@@ -245,6 +245,119 @@
 :root[data-theme="light"] .sidebar-item:focus-visible,
 :root[data-theme="light"] .sidebar-search-trigger:focus-visible,
 :root[data-theme="light"] .sidebar-user-badge:focus-visible,
-:root[data-theme="light"] .sidebar-auth-button:focus-visible {
+:root[data-theme="light"] .sidebar-auth-button:focus-visible,
+:root[data-theme="light"] .catalog-view-btn:focus-visible {
   box-shadow: 0 0 0 2px #111827;
+}
+
+/* ── Catalog Header Bleed & View Switch ────────────── */
+.board.collection-board-bleed {
+  padding: 0 0 48px;
+}
+
+.collection-hero-bleed {
+  position: relative;
+  overflow: hidden;
+}
+
+.collection-hero-ambient {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 80% at 14% 0%, rgba(229, 9, 20, 0.16), transparent 64%);
+  pointer-events: none;
+}
+
+.collection-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 20, 22, 0.08) 0%, #141416 100%);
+  pointer-events: none;
+}
+
+.collection-hero-inner {
+  position: relative;
+  z-index: 1;
+  padding: 32px 36px 14px;
+}
+
+.collection-body-wrap {
+  padding: 6px 36px 0;
+}
+
+.catalog-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  flex-shrink: 0;
+}
+
+.catalog-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.catalog-view-btn:hover {
+  color: var(--text);
+}
+
+.catalog-view-btn.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.catalog-view-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+:root[data-theme="light"] .collection-hero-ambient {
+  background: radial-gradient(ellipse 75% 80% at 14% 0%, rgba(229, 9, 20, 0.09), transparent 64%);
+}
+
+:root[data-theme="light"] .collection-hero-scrim {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, #ffffff 100%);
+}
+
+:root[data-theme="light"] .catalog-view-switch {
+  border-color: var(--line);
+  background: #f3f4f6;
+}
+
+:root[data-theme="light"] .catalog-view-btn.is-active {
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.08);
+}
+
+@media (max-width: 720px) {
+  .collection-hero-inner {
+    padding: 22px 18px 10px;
+  }
+
+  .collection-body-wrap {
+    padding: 4px 18px 0;
+  }
+
+  .catalog-view-btn span {
+    display: none;
+  }
+
+  .catalog-view-btn {
+    padding: 0 10px;
+  }
 }
