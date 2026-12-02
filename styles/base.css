@@ -160,76 +160,80 @@ body::-webkit-scrollbar,
 }
 
 .toast {
-  min-width: 280px;
-  max-width: min(560px, calc(100vw - 32px));
-  display: flex;
+  width: auto;
+  max-width: min(460px, calc(100vw - 28px));
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-lg);
-  background: rgba(18, 18, 18, 0.94);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  gap: 10px;
+  padding: 8px 16px 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.72);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   color: var(--text);
-  backdrop-filter: blur(16px);
-  animation: toast-in 180ms ease-out;
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  animation: toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .toast-icon {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--muted-strong);
 }
 
 .toast-icon svg {
-  width: 20px;
-  height: 20px;
-  display: block;
-}
-
-.toast-icon .material-symbols-outlined {
-  font-size: 20px;
-  line-height: 1;
+  width: 15px;
+  height: 15px;
   display: block;
 }
 
 .toast-text {
-  line-height: 1.4;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .toast-success .toast-icon {
+  background: rgba(87, 209, 123, 0.16);
   color: #57d17b;
 }
 
 .toast-error .toast-icon {
+  background: rgba(255, 107, 107, 0.16);
   color: #ff6b6b;
 }
 
 .toast-info .toast-icon {
+  background: rgba(155, 193, 255, 0.16);
   color: #9bc1ff;
 }
 
 .toast-success {
-  border-color: rgba(87, 209, 123, 0.28);
+  border-color: rgba(87, 209, 123, 0.24);
 }
 
 .toast-error {
-  border-color: rgba(255, 107, 107, 0.28);
+  border-color: rgba(255, 107, 107, 0.26);
 }
 
 .toast-info {
-  border-color: rgba(155, 193, 255, 0.24);
+  border-color: rgba(155, 193, 255, 0.22);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-10px) scale(0.94);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 

@@ -33,9 +33,9 @@ export function ToastRegion() {
   return (
     <div ref={regionRef} id="toast-region" className="toast-region" popover="manual" aria-live="polite" aria-atomic="true">
       {toast ? (
-        <div className={`toast toast-${toast.type}`} role="status">
+        <div key={toast.id} className={`toast toast-${toast.type}`} role="status">
           <span className="toast-icon" aria-hidden="true">
-            <Icon size={18} />
+            <Icon size={15} strokeWidth={2.3} />
           </span>
           <span className="toast-text">{toast.message}</span>
         </div>
