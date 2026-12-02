@@ -5,7 +5,6 @@ export function useKeyboardNavigation() {
   const {
     authOpen,
     addMovieState,
-    editMovieId,
     ratingMovieId,
     filterOpen,
     commandSearchOpen,
@@ -21,7 +20,7 @@ export function useKeyboardNavigation() {
 
   useEffect(() => {
     const hasModalOpen = Boolean(
-      authOpen || editMovieId || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
+      authOpen || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
     );
 
     const handleKeyDown = (event) => {
@@ -49,7 +48,6 @@ export function useKeyboardNavigation() {
   }, [
     authOpen,
     addMovieState.open,
-    editMovieId,
     ratingMovieId,
     filterOpen,
     commandSearchOpen,

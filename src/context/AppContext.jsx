@@ -135,7 +135,6 @@ export function AppProvider({ children }) {
   // Dialog states
   const [authOpen, setAuthOpen] = useState(false);
   const [addMovieState, setAddMovieState] = useState({ open: false, stage: "search" });
-  const [editMovieId, setEditMovieId] = useState(null);
   const [ratingMovieId, setRatingMovieId] = useState(null);
   const [selectedMovieId, setSelectedMovieId] = useState(() => parseMovieIdFromHash());
   const [selectedProfileId, setSelectedProfileId] = useState(() => parseProfileIdFromHash());
@@ -515,7 +514,6 @@ export function AppProvider({ children }) {
       await signOut(auth);
       setSettingsState({ open: false, section: "account" });
       setAddMovieState({ open: false, stage: "search" });
-      setEditMovieId(null);
       setRatingMovieId(null);
       showToast("Вы вышли из аккаунта.", "success", "logout");
     } catch (error) {
@@ -942,8 +940,6 @@ export function AppProvider({ children }) {
     setAuthOpen,
     addMovieState,
     setAddMovieState,
-    editMovieId,
-    setEditMovieId,
     ratingMovieId,
     setRatingMovieId,
     selectedMovieId,
@@ -979,7 +975,7 @@ export function AppProvider({ children }) {
   }), [
     currentUser, currentRole, isAdmin, authReady, users, movies, tmdbSettings, updateTmdbSettings,
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
-    resetFilters, toast, showToast, clearToast, authOpen, addMovieState, editMovieId, ratingMovieId,
+    resetFilters, toast, showToast, clearToast, authOpen, addMovieState, ratingMovieId,
     selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, commandSearchOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
     markMovieWatched, refreshMovieFromTmdb, refreshAllMissingMoviesFromTmdb, saveRating, deleteRating, saveProfile, exportMoviesJson
   ]);

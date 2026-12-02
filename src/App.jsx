@@ -21,7 +21,6 @@ function AppShell() {
     authReady,
     authOpen,
     addMovieState,
-    editMovieId,
     ratingMovieId,
     selectedMovieId,
     selectedProfileId,
@@ -58,7 +57,7 @@ function AppShell() {
   }, [authReady]);
 
   const hasOpenModal = Boolean(
-    authOpen || editMovieId || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
+    authOpen || ratingMovieId || filterOpen || commandSearchOpen || settingsState.open
   );
 
   useEffect(() => {
