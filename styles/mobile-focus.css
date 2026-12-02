@@ -1,0 +1,250 @@
+/* ── Mobile iOS/Netflix Bottom Navigation ──────────── */
+.mobile-bottom-nav,
+.mobile-library-tabs,
+.mobile-topbar-actions {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-topbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-topbar-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .panel-heading-main {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .mobile-library-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    width: fit-content;
+  }
+
+  .mobile-library-tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+
+  .mobile-library-tab.is-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 90;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 0;
+    width: min(calc(100vw - 24px), 372px);
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(24, 24, 28, 0.72);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .mobile-nav-indicator {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 4);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .mobile-nav-indicator.is-scrubbing {
+    transition: none;
+  }
+
+  .mobile-nav-indicator.is-hidden {
+    opacity: 0;
+  }
+
+  .mobile-nav-item {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.68);
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    padding: 7px 6px 6px;
+    border-radius: 999px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    min-width: 0;
+    transition: color 180ms ease, transform 120ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-nav-item:active {
+    transform: scale(0.95);
+  }
+
+  .mobile-nav-item span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .mobile-nav-item.is-active {
+    color: #ffffff;
+  }
+
+  .mobile-nav-avatar {
+    width: 22px !important;
+    height: 22px !important;
+    flex-basis: 22px !important;
+    font-size: 0.68rem !important;
+    border-radius: 999px;
+  }
+
+  :root[data-theme="light"] .mobile-topbar {
+    background: rgba(255, 255, 255, 0.86);
+  }
+
+  :root[data-theme="light"] .mobile-topbar-btn {
+    border-color: rgba(17, 24, 39, 0.12);
+    background: rgba(17, 24, 39, 0.05);
+  }
+
+  :root[data-theme="light"] .mobile-library-tabs {
+    background: #f3f4f6;
+  }
+
+  :root[data-theme="light"] .mobile-library-tab.is-active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 1px 4px rgba(17, 24, 39, 0.12);
+  }
+
+  :root[data-theme="light"] .mobile-bottom-nav {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(17, 24, 39, 0.12);
+    box-shadow: 0 16px 40px rgba(17, 24, 39, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  :root[data-theme="light"] .mobile-nav-item {
+    color: rgba(17, 24, 39, 0.6);
+  }
+
+  :root[data-theme="light"] .mobile-nav-indicator {
+    background: rgba(17, 24, 39, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  :root[data-theme="light"] .mobile-nav-item.is-active {
+    color: #111827;
+  }
+}
+
+/* ── Home Primary Accent Button ────────────────────── */
+.home-slider-actions .movie-action-pill-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.home-slider-actions .movie-action-pill-primary:hover {
+  background: #f40612;
+  border-color: #f40612;
+}
+
+/* ── Keyboard Focus Rings ──────────────────────────── */
+.home-recent-card:focus-visible,
+.profile-movie-tile:focus-visible {
+  outline: none;
+}
+
+.home-recent-card:focus-visible .home-recent-poster,
+.profile-movie-tile:focus-visible .profile-movie-poster,
+.home-slider-poster:focus-visible {
+  outline: none;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #ffffff;
+  transform: translateY(-3px);
+}
+
+.movie-action-pill:focus-visible,
+.home-slider-arrow:focus-visible,
+.home-strip-arrow:focus-visible,
+.movie-cast-card.is-clickable:focus-visible,
+.sidebar-item:focus-visible,
+.sidebar-search-trigger:focus-visible,
+.sidebar-user-badge:focus-visible,
+.sidebar-auth-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+:root[data-theme="light"] .movie-card:focus-visible,
+:root[data-theme="light"] .home-recent-card:focus-visible .home-recent-poster,
+:root[data-theme="light"] .profile-movie-tile:focus-visible .profile-movie-poster,
+:root[data-theme="light"] .home-slider-poster:focus-visible {
+  border-color: #111827;
+  box-shadow: 0 0 0 2px #111827;
+}
+
+:root[data-theme="light"] .movie-action-pill:focus-visible,
+:root[data-theme="light"] .home-slider-arrow:focus-visible,
+:root[data-theme="light"] .home-strip-arrow:focus-visible,
+:root[data-theme="light"] .movie-cast-card.is-clickable:focus-visible,
+:root[data-theme="light"] .sidebar-item:focus-visible,
+:root[data-theme="light"] .sidebar-search-trigger:focus-visible,
+:root[data-theme="light"] .sidebar-user-badge:focus-visible,
+:root[data-theme="light"] .sidebar-auth-button:focus-visible {
+  box-shadow: 0 0 0 2px #111827;
+}
