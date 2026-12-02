@@ -3,7 +3,6 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Film, Play,
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
-import { focusSidebar, isEditableTarget } from "../hooks/useKeyboardNavigation";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
@@ -133,121 +132,6 @@ export function HomePage() {
       behavior: "smooth"
     });
   };
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (trailerOpen || isEditableTarget(event.target)) return;
-
-      const sidebar = document.getElementById("app-sidebar");
-      if (sidebar && sidebar.contains(document.activeElement)) return;
-
-      const active = document.activeElement;
-      const recentCards = Array.from(document.querySelectorAll(".home-recent-strip .home-recent-card"));
-      const bannerButtons = Array.from(document.querySelectorAll(".home-slider-actions .movie-action-pill"));
-      const sectionButtons = Array.from(document.querySelectorAll(".home-section-controls button"));
-      const sliderEl = document.querySelector(".home-slider");
-
-      const inRecent = active ? recentCards.indexOf(active) : -1;
-      const inBannerBtns = active ? bannerButtons.indexOf(active) : -1;
-      const inSectionBtns = active ? sectionButtons.indexOf(active) : -1;
-
-      if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
-        const dir = event.code === "ArrowRight" ? 1 : -1;
-
-        if (inRecent !== -1) {
-          event.preventDefault();
-          if (dir === -1 && inRecent === 0) {
-            focusSidebar();
-            return;
-          }
-          const nextIdx = Math.max(0, Math.min(recentCards.length - 1, inRecent + dir));
-          const target = recentCards[nextIdx];
-          target?.focus();
-          target?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-          return;
-        }
-
-        if (inBannerBtns !== -1) {
-          event.preventDefault();
-          if (dir === -1 && inBannerBtns === 0) {
-            focusSidebar();
-            return;
-          }
-          const nextIdx = Math.max(0, Math.min(bannerButtons.length - 1, inBannerBtns + dir));
-          bannerButtons[nextIdx]?.focus();
-          return;
-        }
-
-        if (inSectionBtns !== -1) {
-          event.preventDefault();
-          if (dir === -1 && inSectionBtns === 0) {
-            focusSidebar();
-            return;
-          }
-          const nextIdx = Math.max(0, Math.min(sectionButtons.length - 1, inSectionBtns + dir));
-          sectionButtons[nextIdx]?.focus();
-          return;
-        }
-
-        if (plannedMovies.length > 1) {
-          event.preventDefault();
-          setSlideIndex((prev) => (prev + dir + plannedMovies.length) % plannedMovies.length);
-        }
-        return;
-      }
-
-      if (event.code === "ArrowDown") {
-        if (inRecent !== -1) return;
-        event.preventDefault();
-        if (inBannerBtns === -1 && inSectionBtns === -1 && bannerButtons.length) {
-          bannerButtons[0]?.focus();
-        } else if (inBannerBtns !== -1 && sectionButtons.length) {
-          sectionButtons[sectionButtons.length - 1]?.focus();
-        } else if (recentCards.length) {
-          recentCards[0]?.focus();
-          recentCards[0]?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-        }
-        return;
-      }
-
-      if (event.code === "ArrowUp") {
-        if (inRecent !== -1) {
-          event.preventDefault();
-          if (sectionButtons.length) {
-            sectionButtons[sectionButtons.length - 1]?.focus();
-          } else if (bannerButtons.length) {
-            bannerButtons[0]?.focus();
-          } else {
-            sliderEl?.focus();
-          }
-          return;
-        }
-        if (inSectionBtns !== -1) {
-          event.preventDefault();
-          if (bannerButtons.length) bannerButtons[0]?.focus();
-          else sliderEl?.focus();
-          document.querySelector(".board")?.scrollTo({ top: 0, behavior: "smooth" });
-          return;
-        }
-        if (inBannerBtns !== -1) {
-          event.preventDefault();
-          sliderEl?.focus();
-          return;
-        }
-      }
-
-      if (event.code === "Enter" && (active === document.body || active === sliderEl)) {
-        const current = plannedMovies[safeIndex];
-        if (current) {
-          event.preventDefault();
-          openMoviePage(current.id);
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [plannedMovies, safeIndex, trailerOpen, openMoviePage]);
 
   const activeExtras = activeMovie ? extrasByMovieId[activeMovie.id] || null : null;
   const activePosterUrl = activeMovie?.poster ? resolveTmdbPosterUrl(activeMovie.poster, tmdbSettings) : "";
