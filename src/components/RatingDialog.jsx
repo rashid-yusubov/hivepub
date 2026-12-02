@@ -37,6 +37,46 @@ export function RatingDialog() {
     setHoverValue(null);
   }, [ratingMovieId, existingValue]);
 
+  useEffect(() => {
+    if (!movie) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      if (event.code >= "Digit1" && event.code <= "Digit9") {
+        event.preventDefault();
+        setHoverValue(null);
+        setValue(Number(event.code.replace("Digit", "")));
+        return;
+      }
+      if (event.code === "Digit0") {
+        event.preventDefault();
+        setHoverValue(null);
+        setValue(10);
+        return;
+      }
+      if (event.code === "ArrowRight" || event.code === "ArrowUp") {
+        event.preventDefault();
+        setHoverValue(null);
+        setValue((prev) => Math.min(10, (prev || 0) + 0.5));
+        return;
+      }
+      if (event.code === "ArrowLeft" || event.code === "ArrowDown") {
+        event.preventDefault();
+        setHoverValue(null);
+        setValue((prev) => Math.max(0.5, (prev || 1) - 0.5));
+        return;
+      }
+      if (event.code === "Enter" && value > 0) {
+        event.preventDefault();
+        void saveRating(movie.id, value).then((ok) => {
+          if (ok) setRatingMovieId(null);
+        });
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [movie, value, saveRating, setRatingMovieId]);
+
   const displayed = hoverValue !== null ? hoverValue : value;
 
   const getPointerValue = (starIndex, event) => {

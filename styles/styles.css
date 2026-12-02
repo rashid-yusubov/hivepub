@@ -1863,6 +1863,12 @@ p,
   background: #242424;
 }
 
+.movie-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: rgba(229, 9, 20, 0.5);
+}
+
 .poster-slot {
   aspect-ratio: 2 / 3;
   min-height: 130px;

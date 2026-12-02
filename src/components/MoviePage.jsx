@@ -15,6 +15,7 @@ import {
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
+import { isEditableTarget } from "../hooks/useKeyboardNavigation";
 
 function CastCard({ person }) {
   const { openPersonPage } = useApp();
@@ -237,6 +238,45 @@ export function MoviePage() {
       cancelled = true;
     };
   }, [movie?.id, movie?.tmdbId, movie?.title, movie?.year, tmdbSettings?.tmdbToken, tmdbSettings?.tmdbLanguage, setTmdbSettings]);
+
+  useEffect(() => {
+    if (!movie) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      if (event.code === "Escape") {
+        if (trailerOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setTrailerOpen(false);
+          return;
+        }
+        if (editing) {
+          event.preventDefault();
+          event.stopPropagation();
+          setEditing(false);
+          return;
+        }
+        return;
+      }
+
+      if (trailerOpen || editing || isEditableTarget(event.target)) return;
+
+      if (event.code === "KeyR" && movie.status !== "planned") {
+        event.preventDefault();
+        if (!currentUser) setAuthOpen(true);
+        else setRatingMovieId(movie.id);
+      } else if (event.code === "KeyE" && isAdmin) {
+        event.preventDefault();
+        startEditing();
+      } else if (event.code === "KeyV" && extras?.trailer) {
+        event.preventDefault();
+        setTrailerOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [movie, currentUser, isAdmin, editing, trailerOpen, extras?.trailer, setAuthOpen, setRatingMovieId]);
 
   if (!movie) {
     return (

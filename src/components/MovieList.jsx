@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, SlidersHorizontal } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { compareValues, getAverageRating, getUserLabel } from "../lib/utils";
+import { isEditableTarget } from "../hooks/useKeyboardNavigation";
 import { MovieCard } from "./MovieCard";
 
 function getPaginationItems(currentPage, totalPages) {
@@ -136,6 +137,58 @@ export function MovieList() {
     setCurrentPage(page);
     boardRef.current?.closest(".board")?.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+
+      if (event.code === "KeyF") {
+        event.preventDefault();
+        setFilterOpen(true);
+        return;
+      }
+
+      if (event.code === "ArrowLeft" && totalPages > 1 && safePage > 1) {
+        event.preventDefault();
+        goToPage(safePage - 1);
+        return;
+      }
+
+      if (event.code === "ArrowRight" && totalPages > 1 && safePage < totalPages) {
+        event.preventDefault();
+        goToPage(safePage + 1);
+        return;
+      }
+
+      if (event.code === "ArrowDown" || event.code === "KeyJ" || event.code === "ArrowUp" || event.code === "KeyK") {
+        const cards = Array.from(document.querySelectorAll("#movie-list .movie-card"));
+        if (!cards.length) return;
+        event.preventDefault();
+        const activeIdx = cards.indexOf(document.activeElement);
+        const forward = event.code === "ArrowDown" || event.code === "KeyJ";
+        const nextIdx = activeIdx === -1
+          ? (forward ? 0 : cards.length - 1)
+          : Math.max(0, Math.min(cards.length - 1, activeIdx + (forward ? 1 : -1)));
+        const target = cards[nextIdx];
+        target?.focus();
+        target?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
+
+      if (event.code === "KeyR" && !isPlannedTab) {
+        const activeCard = document.activeElement?.closest?.(".movie-card");
+        const rateBtn = activeCard?.querySelector?.(".rate-button");
+        if (rateBtn) {
+          event.preventDefault();
+          rateBtn.click();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [totalPages, safePage, isPlannedTab, setFilterOpen]);
 
   return (
     <main className="board">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
 import { MobileBottomNav } from "./components/MobileBottomNav";
+import { useKeyboardNavigation } from "./hooks/useKeyboardNavigation";
 import { MovieList } from "./components/MovieList";
 import { HomePage } from "./components/HomePage";
 import { MoviePage } from "./components/MoviePage";
@@ -33,6 +34,7 @@ function AppShell() {
   } = useApp();
 
   const [minDelayPassed, setMinDelayPassed] = useState(false);
+  useKeyboardNavigation();
 
   useEffect(() => {
     const id = window.setTimeout(() => setMinDelayPassed(true), 600);

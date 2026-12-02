@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Film, Play,
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import { formatDate, formatRuntime, getAverageRating, getRatingToneClass, getUserLabel } from "../lib/utils";
+import { isEditableTarget } from "../hooks/useKeyboardNavigation";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
@@ -132,6 +133,39 @@ export function HomePage() {
       behavior: "smooth"
     });
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (trailerOpen || isEditableTarget(event.target)) return;
+
+      if (event.code === "ArrowLeft") {
+        if (plannedMovies.length > 1) {
+          event.preventDefault();
+          setSlideIndex((prev) => (prev - 1 + plannedMovies.length) % plannedMovies.length);
+        }
+      } else if (event.code === "ArrowRight") {
+        if (plannedMovies.length > 1) {
+          event.preventDefault();
+          setSlideIndex((prev) => (prev + 1) % plannedMovies.length);
+        }
+      } else if (event.code === "KeyV") {
+        const current = plannedMovies[safeIndex];
+        if (current && extrasByMovieId[current.id]?.trailer) {
+          event.preventDefault();
+          setTrailerOpen(true);
+        }
+      } else if (event.code === "Enter" && event.target === document.body) {
+        const current = plannedMovies[safeIndex];
+        if (current) {
+          event.preventDefault();
+          openMoviePage(current.id);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [plannedMovies, safeIndex, extrasByMovieId, trailerOpen, openMoviePage]);
 
   const activeExtras = activeMovie ? extrasByMovieId[activeMovie.id] || null : null;
   const activePosterUrl = activeMovie?.poster ? resolveTmdbPosterUrl(activeMovie.poster, tmdbSettings) : "";
