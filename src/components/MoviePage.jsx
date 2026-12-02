@@ -255,28 +255,12 @@ export function MoviePage() {
           event.preventDefault();
           event.stopPropagation();
           setEditing(false);
-          return;
         }
-        return;
-      }
-
-      if (trailerOpen || editing || isEditableTarget(event.target)) return;
-
-      if (event.code === "KeyR" && movie.status !== "planned") {
-        event.preventDefault();
-        if (!currentUser) setAuthOpen(true);
-        else setRatingMovieId(movie.id);
-      } else if (event.code === "KeyE" && isAdmin) {
-        event.preventDefault();
-        startEditing();
-      } else if (event.code === "KeyV" && extras?.trailer) {
-        event.preventDefault();
-        setTrailerOpen(true);
       }
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [movie, currentUser, isAdmin, editing, trailerOpen, extras?.trailer, setAuthOpen, setRatingMovieId]);
+  }, [movie, editing, trailerOpen]);
 
   if (!movie) {
     return (

@@ -143,12 +143,6 @@ export function MovieList() {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (isEditableTarget(event.target)) return;
 
-      if (event.code === "KeyF") {
-        event.preventDefault();
-        setFilterOpen(true);
-        return;
-      }
-
       if (event.code === "ArrowLeft" && totalPages > 1 && safePage > 1) {
         event.preventDefault();
         goToPage(safePage - 1);
@@ -161,34 +155,24 @@ export function MovieList() {
         return;
       }
 
-      if (event.code === "ArrowDown" || event.code === "KeyJ" || event.code === "ArrowUp" || event.code === "KeyK") {
+      if (event.code === "ArrowDown" || event.code === "ArrowUp") {
         const cards = Array.from(document.querySelectorAll("#movie-list .movie-card"));
         if (!cards.length) return;
         event.preventDefault();
         const activeIdx = cards.indexOf(document.activeElement);
-        const forward = event.code === "ArrowDown" || event.code === "KeyJ";
+        const forward = event.code === "ArrowDown";
         const nextIdx = activeIdx === -1
           ? (forward ? 0 : cards.length - 1)
           : Math.max(0, Math.min(cards.length - 1, activeIdx + (forward ? 1 : -1)));
         const target = cards[nextIdx];
         target?.focus();
         target?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        return;
-      }
-
-      if (event.code === "KeyR" && !isPlannedTab) {
-        const activeCard = document.activeElement?.closest?.(".movie-card");
-        const rateBtn = activeCard?.querySelector?.(".rate-button");
-        if (rateBtn) {
-          event.preventDefault();
-          rateBtn.click();
-        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [totalPages, safePage, isPlannedTab, setFilterOpen]);
+  }, [totalPages, safePage]);
 
   return (
     <main className="board">

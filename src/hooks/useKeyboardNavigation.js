@@ -12,7 +12,6 @@ export function isEditableTarget(target) {
 export function useKeyboardNavigation() {
   const {
     currentUser,
-    activeTab,
     setActiveTab,
     authOpen,
     addMovieState,
@@ -24,15 +23,12 @@ export function useKeyboardNavigation() {
     selectedMovieId,
     selectedProfileId,
     selectedPersonId,
-    setCommandSearchOpen,
     setAddMovieState,
-    setSettingsState,
     setAuthOpen,
     closeMoviePage,
     closeProfilePage,
     closePersonPage,
-    openProfilePage,
-    toggleTheme
+    openProfilePage
   } = useApp();
 
   useEffect(() => {
@@ -45,7 +41,7 @@ export function useKeyboardNavigation() {
       if (hasModalOpen) return;
       if (isEditableTarget(event.target)) return;
 
-      const { code, key } = event;
+      const { code } = event;
 
       const navigateToTab = (tab) => {
         event.preventDefault();
@@ -56,7 +52,6 @@ export function useKeyboardNavigation() {
         setActiveTab(tab);
       };
 
-      // Section navigation: 1, 2, 3, 4
       if (code === "Digit1") {
         navigateToTab("home");
         return;
@@ -79,36 +74,6 @@ export function useKeyboardNavigation() {
         return;
       }
 
-      // Search: /
-      if (code === "Slash" || key === "/") {
-        event.preventDefault();
-        setCommandSearchOpen(true);
-        return;
-      }
-
-      // Theme toggle: T
-      if (code === "KeyT") {
-        event.preventDefault();
-        toggleTheme();
-        return;
-      }
-
-      // Settings: S
-      if (code === "KeyS") {
-        event.preventDefault();
-        setSettingsState({ open: true, section: currentUser ? "account" : "appearance" });
-        return;
-      }
-
-      // Propose movie: N
-      if (code === "KeyN") {
-        event.preventDefault();
-        if (!currentUser) setAuthOpen(true);
-        else setCommandSearchOpen(true);
-        return;
-      }
-
-      // Escape: back from detail/profile/person/add pages (unless inline edit handled locally)
       if (code === "Escape") {
         if (addMovieState.open) {
           event.preventDefault();
@@ -130,7 +95,6 @@ export function useKeyboardNavigation() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     currentUser,
-    activeTab,
     authOpen,
     addMovieState.open,
     editMovieId,
@@ -142,14 +106,11 @@ export function useKeyboardNavigation() {
     selectedProfileId,
     selectedPersonId,
     setActiveTab,
-    setCommandSearchOpen,
     setAddMovieState,
-    setSettingsState,
     setAuthOpen,
     closeMoviePage,
     closeProfilePage,
     closePersonPage,
-    openProfilePage,
-    toggleTheme
+    openProfilePage
   ]);
 }

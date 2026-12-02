@@ -139,23 +139,71 @@ export function HomePage() {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (trailerOpen || isEditableTarget(event.target)) return;
 
-      if (event.code === "ArrowLeft") {
+      const active = document.activeElement;
+      const recentCards = Array.from(document.querySelectorAll(".home-recent-strip .home-recent-card"));
+      const bannerButtons = Array.from(document.querySelectorAll(".home-slider-actions .movie-action-pill"));
+      const sliderEl = document.querySelector(".home-slider");
+
+      const inRecent = active ? recentCards.indexOf(active) : -1;
+      const inBannerBtns = active ? bannerButtons.indexOf(active) : -1;
+
+      if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+        const dir = event.code === "ArrowRight" ? 1 : -1;
+
+        if (inRecent !== -1) {
+          event.preventDefault();
+          const nextIdx = Math.max(0, Math.min(recentCards.length - 1, inRecent + dir));
+          const target = recentCards[nextIdx];
+          target?.focus();
+          target?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+          return;
+        }
+
+        if (inBannerBtns !== -1) {
+          event.preventDefault();
+          const nextIdx = (inBannerBtns + dir + bannerButtons.length) % bannerButtons.length;
+          bannerButtons[nextIdx]?.focus();
+          return;
+        }
+
         if (plannedMovies.length > 1) {
           event.preventDefault();
-          setSlideIndex((prev) => (prev - 1 + plannedMovies.length) % plannedMovies.length);
+          setSlideIndex((prev) => (prev + dir + plannedMovies.length) % plannedMovies.length);
         }
-      } else if (event.code === "ArrowRight") {
-        if (plannedMovies.length > 1) {
+        return;
+      }
+
+      if (event.code === "ArrowDown") {
+        if (inRecent !== -1) return;
+        event.preventDefault();
+        if (inBannerBtns === -1 && bannerButtons.length) {
+          bannerButtons[0]?.focus();
+        } else if (recentCards.length) {
+          recentCards[0]?.focus();
+          recentCards[0]?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+        }
+        return;
+      }
+
+      if (event.code === "ArrowUp") {
+        if (inRecent !== -1) {
           event.preventDefault();
-          setSlideIndex((prev) => (prev + 1) % plannedMovies.length);
+          if (bannerButtons.length) {
+            bannerButtons[0]?.focus();
+          } else {
+            sliderEl?.focus();
+          }
+          document.querySelector(".board")?.scrollTo({ top: 0, behavior: "smooth" });
+          return;
         }
-      } else if (event.code === "KeyV") {
-        const current = plannedMovies[safeIndex];
-        if (current && extrasByMovieId[current.id]?.trailer) {
+        if (inBannerBtns !== -1) {
           event.preventDefault();
-          setTrailerOpen(true);
+          sliderEl?.focus();
+          return;
         }
-      } else if (event.code === "Enter" && event.target === document.body) {
+      }
+
+      if (event.code === "Enter" && (active === document.body || active === sliderEl)) {
         const current = plannedMovies[safeIndex];
         if (current) {
           event.preventDefault();
@@ -165,7 +213,7 @@ export function HomePage() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [plannedMovies, safeIndex, extrasByMovieId, trailerOpen, openMoviePage]);
+  }, [plannedMovies, safeIndex, trailerOpen, openMoviePage]);
 
   const activeExtras = activeMovie ? extrasByMovieId[activeMovie.id] || null : null;
   const activePosterUrl = activeMovie?.poster ? resolveTmdbPosterUrl(activeMovie.poster, tmdbSettings) : "";

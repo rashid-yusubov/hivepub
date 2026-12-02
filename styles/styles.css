@@ -6525,3 +6525,25 @@ label span {
     color: #111827;
   }
 }
+
+/* ── Keyboard Focus Rings ──────────────────────────── */
+.home-recent-card:focus-visible,
+.profile-movie-tile:focus-visible {
+  outline: none;
+}
+
+.home-recent-card:focus-visible .home-recent-poster,
+.profile-movie-tile:focus-visible .profile-movie-poster,
+.home-slider-poster:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  transform: translateY(-3px);
+}
+
+.movie-action-pill:focus-visible,
+.home-slider-arrow:focus-visible,
+.home-strip-arrow:focus-visible,
+.movie-cast-card.is-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
