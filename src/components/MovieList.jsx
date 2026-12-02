@@ -33,7 +33,6 @@ export function MovieList() {
     currentPage,
     setCurrentPage,
     pageSize,
-    setAddMovieState,
     setCommandSearchOpen,
     setFilterOpen
   } = useApp();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calendar, MapPin, Star, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { fetchTmdbPersonPageData, resolveTmdbPosterUrl } from "../lib/tmdb";
+import { fetchTmdbPersonPageData } from "../lib/tmdb";
 import { formatDate, getAverageRating, getRatingToneClass } from "../lib/utils";
 import { PosterSlot } from "./PosterSlot";
 

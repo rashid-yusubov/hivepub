@@ -12,8 +12,6 @@ export function Sidebar() {
     movies,
     activeTab,
     setActiveTab,
-    searchQuery,
-    setSearchQuery,
     setAuthOpen,
     setSettingsState,
     setAddMovieState,
@@ -60,13 +58,6 @@ export function Sidebar() {
 
   const plannedCount = movies.filter((m) => m.status === "planned").length;
   const watchedCount = movies.length - plannedCount;
-
-  const handleSearchClick = () => {
-    if (collapsed) {
-      setCollapsed(false);
-      requestAnimationFrame(() => searchInputRef.current?.focus());
-    }
-  };
 
   const handleTabSelect = (tab) => {
     setAddMovieState({ open: false, stage: "form" });
