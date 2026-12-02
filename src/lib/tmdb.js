@@ -292,12 +292,27 @@ export async function fetchTmdbMoviePageExtras(movieId, settings, onProxyUsed) {
         }))
     : [];
 
+  const directorsMap = new Map();
+  if (Array.isArray(movie.credits?.crew)) {
+    for (const person of movie.credits.crew) {
+      if (person && person.job === "Director" && person.name && !directorsMap.has(person.id)) {
+        directorsMap.set(person.id, {
+          id: person.id,
+          name: person.name,
+          profile: person.profile_path ? getTmdbImageUrl(person.profile_path, settings, "w185") : ""
+        });
+      }
+    }
+  }
+  const directors = Array.from(directorsMap.values());
+
   const trailer = pickYouTubeTrailer(movie.videos?.results);
 
   return {
     backdrop: movie.backdrop_path ? getTmdbImageUrl(movie.backdrop_path, settings, "w1280") : "",
     tagline: movie.tagline || "",
     voteAverage: Number(movie.vote_average || 0),
+    directors,
     cast,
     trailer
   };
