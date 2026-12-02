@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calendar, Check, Pencil, Star, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatAccountCreationDate, getAverageRating, getRatingToneClass, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
 import { PosterSlot } from "./PosterSlot";
 import { UserAvatar } from "./UserAvatar";
@@ -250,10 +251,30 @@ export function ProfilePage() {
     }
   };
 
+  const bestMovieWithPoster =
+    ratedMovies.find((item) => item.movie?.poster)?.movie ||
+    proposedMovies.find((m) => m?.poster) ||
+    null;
+  const heroBackdropUrl = bestMovieWithPoster
+    ? resolveTmdbPosterUrl(bestMovieWithPoster.poster, tmdbSettings)
+    : (profileUser?.photoURL || "");
+
   return (
-    <main className="board profile-board">
+    <main className="board profile-board profile-board-bleed">
       <div className="profile-page-wrap">
-        {editing && isOwnProfile ? (
+        <section className="profile-hero-bleed">
+          {heroBackdropUrl ? (
+            <div
+              className="profile-hero-backdrop"
+              style={{ backgroundImage: `url("${heroBackdropUrl.replace(/"/g, '\\"')}")` }}
+              aria-hidden="true"
+            />
+          ) : null}
+          <div className="profile-hero-ambient" aria-hidden="true" />
+          <div className="profile-hero-scrim" aria-hidden="true" />
+
+          <div className="profile-hero-inner">
+            {editing && isOwnProfile ? (
           <form className="profile-hero profile-hero-edit" onSubmit={handleProfileSubmit}>
             <div className="profile-edit-avatar-col">
               <UserAvatar
@@ -365,7 +386,10 @@ export function ProfilePage() {
             ) : null}
           </section>
         )}
+          </div>
+        </section>
 
+        <div className="profile-body-wrap">
         <section className="profile-stats-grid" aria-label="Статистика профиля">
           <div className="profile-stat-card">
             <span className="profile-stat-label">Оценено фильмов</span>
@@ -530,6 +554,7 @@ export function ProfilePage() {
             </div>
           )}
         </section>
+        </div>
       </div>
     </main>
   );

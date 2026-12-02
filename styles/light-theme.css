@@ -1095,8 +1095,53 @@
   padding-top: 28px;
 }
 
+.board.profile-board-bleed {
+  padding: 0 0 56px;
+}
+
 .profile-page-wrap {
   width: 100%;
+  display: grid;
+  gap: 28px;
+}
+
+.profile-hero-bleed {
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 25%;
+  filter: blur(28px) saturate(1.35);
+  transform: scale(1.12);
+  opacity: 0.42;
+}
+
+.profile-hero-ambient {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 70% at 18% 10%, rgba(229, 9, 20, 0.24), transparent 62%);
+}
+
+.profile-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(20, 20, 22, 0.16) 0%, rgba(20, 20, 22, 0.62) 68%, #141416 100%),
+    linear-gradient(90deg, rgba(20, 20, 22, 0.72) 0%, rgba(20, 20, 22, 0.35) 55%, rgba(20, 20, 22, 0.18) 100%);
+}
+
+.profile-hero-inner {
+  position: relative;
+  z-index: 1;
+  padding: 40px 36px 28px;
+}
+
+.profile-body-wrap {
+  padding: 0 36px;
   display: grid;
   gap: 28px;
 }
@@ -1119,12 +1164,18 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-hero.profile-hero-edit {
+  padding: 24px;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(600px 220px at 0% 0%, rgba(229, 9, 20, 0.12), transparent 65%),
-    rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 22, 0.72);
+  backdrop-filter: blur(18px);
 }
 
 .profile-hero-avatar {
@@ -1353,9 +1404,26 @@
 }
 
 :root[data-theme="light"] .profile-hero {
+  background: transparent;
+}
+
+:root[data-theme="light"] .profile-hero.profile-hero-edit {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] .profile-hero-backdrop {
+  opacity: 0.22;
+}
+
+:root[data-theme="light"] .profile-hero-ambient {
+  background: radial-gradient(ellipse 80% 70% at 18% 10%, rgba(229, 9, 20, 0.12), transparent 62%);
+}
+
+:root[data-theme="light"] .profile-hero-scrim {
   background:
-    radial-gradient(600px 220px at 0% 0%, rgba(229, 9, 20, 0.08), transparent 65%),
-    #f9fafb;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.76) 68%, #ffffff 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.4) 55%, rgba(255, 255, 255, 0.2) 100%);
 }
 
 :root[data-theme="light"] .profile-stat-card,
@@ -1382,10 +1450,22 @@
 }
 
 @media (max-width: 640px) {
+  .profile-hero-inner {
+    padding: 28px 18px 22px;
+  }
+
+  .profile-body-wrap {
+    padding: 0 18px;
+  }
+
   .profile-hero {
     flex-direction: column;
     text-align: center;
-    padding: 22px 18px;
+    padding: 0;
+  }
+
+  .profile-hero.profile-hero-edit {
+    padding: 20px 16px;
   }
 
   .profile-hero-title-row {
