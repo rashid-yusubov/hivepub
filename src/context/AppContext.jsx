@@ -31,72 +31,17 @@ import {
   normalizeMovieTitle
 } from "../lib/utils";
 import { fetchTmdbMovieDetails, searchTmdbMovies } from "../lib/tmdb";
+import {
+  loadMoviesFromCache,
+  parseMovieIdFromHash,
+  parsePersonIdFromHash,
+  parseProfileIdFromHash,
+  saveMoviesToCache
+} from "../lib/moviesCache";
+import { useThemeState } from "../hooks/useThemeState";
+import { useToastState } from "../hooks/useToastState";
 
-const MOVIES_CACHE_KEY = "pidr-movies-cache-v1";
-const THEME_STORAGE_KEY = "pidr-theme-v1";
 const AppContext = createContext(null);
-
-function parseMovieIdFromHash() {
-  if (typeof window === "undefined") return null;
-  const match = window.location.hash.match(/^#\/movie\/([^/?#]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-function parseProfileIdFromHash() {
-  if (typeof window === "undefined") return null;
-  if (window.location.hash === "#/profile" || window.location.hash === "#/profile/") {
-    return "me";
-  }
-  const match = window.location.hash.match(/^#\/profile\/([^/?#]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-function parsePersonIdFromHash() {
-  if (typeof window === "undefined") return null;
-  const match = window.location.hash.match(/^#\/person\/([^/?#]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-function loadMoviesFromCache() {
-  try {
-    const raw = localStorage.getItem(MOVIES_CACHE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((movie) => ({
-        id: String(movie.id || ""),
-        title: String(movie.title || ""),
-        originalTitle: String(movie.originalTitle || ""),
-        tmdbId: String(movie.tmdbId || ""),
-        status: movie.status === "planned" ? "planned" : "watched",
-        createdBy: String(movie.createdBy || ""),
-        createdByLabel: String(movie.createdByLabel || ""),
-        year: String(movie.year || ""),
-        watchedOn: String(movie.watchedOn || ""),
-        genre: String(movie.genre || ""),
-        director: String(movie.director || ""),
-        runtime: String(movie.runtime || ""),
-        poster: String(movie.poster || ""),
-        notes: String(movie.notes || ""),
-        createdAt: movie.createdAt || null,
-        ratings: movie.ratings && typeof movie.ratings === "object" ? movie.ratings : {},
-        userRatings: movie.userRatings && typeof movie.userRatings === "object" ? movie.userRatings : {}
-      }))
-      .filter((movie) => movie.id && movie.title)
-      .sort((left, right) => compareValues(left.watchedOn || "", right.watchedOn || ""));
-  } catch {
-    return [];
-  }
-}
-
-function saveMoviesToCache(movies) {
-  try {
-    localStorage.setItem(MOVIES_CACHE_KEY, JSON.stringify(movies));
-  } catch {
-    // ignore
-  }
-}
 
 export function AppProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
@@ -129,8 +74,8 @@ export function AppProvider({ children }) {
     strictGenreMatch: false
   });
 
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(0);
+  const { toast, showToast, clearToast } = useToastState();
+  const { theme, setTheme, toggleTheme } = useThemeState();
 
   // Dialog states
   const [authOpen, setAuthOpen] = useState(false);
@@ -215,96 +160,11 @@ export function AppProvider({ children }) {
     setSelectedPersonId(null);
   }, []);
   const [settingsState, setSettingsState] = useState({ open: false, section: "account" });
-  const [theme, setThemeState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === "light" || saved === "dark" || saved === "system" ? saved : "dark";
-    } catch {
-      return "dark";
-    }
-  });
-  const [systemTheme, setSystemTheme] = useState(() => {
-    if (typeof window !== "undefined" && window.matchMedia) {
-      return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    }
-    return "dark";
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return undefined;
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const update = () => setSystemTheme(media.matches ? "light" : "dark");
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  const resolvedTheme = theme === "system" ? systemTheme : theme;
-
-  const themeInitializedRef = useRef(false);
-  const themeTimerRef = useRef(0);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (themeInitializedRef.current) {
-      window.clearTimeout(themeTimerRef.current);
-      root.classList.add("theme-transitioning");
-      themeTimerRef.current = window.setTimeout(() => {
-        root.classList.remove("theme-transitioning");
-      }, 320);
-    } else {
-      themeInitializedRef.current = true;
-    }
-
-    root.dataset.theme = resolvedTheme;
-    root.style.colorScheme = resolvedTheme;
-
-    return () => {
-      window.clearTimeout(themeTimerRef.current);
-    };
-  }, [resolvedTheme]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // ignore
-    }
-  }, [theme]);
-
-  const setTheme = useCallback((nextTheme) => {
-    setThemeState(nextTheme === "light" || nextTheme === "system" ? nextTheme : "dark");
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      if (prev === "dark") return "light";
-      if (prev === "light") return "system";
-      return "dark";
-    });
-  }, []);
 
   const usersRef = useRef(users);
   usersRef.current = users;
 
   const isAdmin = currentRole === "admin";
-
-  const clearToast = useCallback(() => {
-    window.clearTimeout(toastTimerRef.current);
-    setToast(null);
-  }, []);
-
-  const showToast = useCallback((message, type = "info", icon = "info") => {
-    window.clearTimeout(toastTimerRef.current);
-    if (!message) {
-      setToast(null);
-      return;
-    }
-    setToast({ id: Date.now(), message, type, icon });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-    }, type === "error" ? 5200 : 2600);
-  }, []);
 
   const loadTmdbSettings = useCallback(async () => {
     try {
