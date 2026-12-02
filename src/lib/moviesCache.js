@@ -47,7 +47,8 @@ export function loadMoviesFromCache() {
         notes: String(movie.notes || ""),
         createdAt: movie.createdAt || null,
         ratings: movie.ratings && typeof movie.ratings === "object" ? movie.ratings : {},
-        userRatings: movie.userRatings && typeof movie.userRatings === "object" ? movie.userRatings : {}
+        userRatings: movie.userRatings && typeof movie.userRatings === "object" ? movie.userRatings : {},
+        userReviews: movie.userReviews && typeof movie.userReviews === "object" ? movie.userReviews : {}
       }))
       .filter((movie) => movie.id && movie.title)
       .sort((left, right) => compareValues(left.watchedOn || "", right.watchedOn || ""));

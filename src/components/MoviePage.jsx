@@ -15,6 +15,7 @@ import {
 import { TrailerDialog } from "./TrailerDialog";
 import { CastCard } from "./movie/CastCard";
 import { MovieRatingsSection } from "./movie/MovieRatingsSection";
+import { MovieReviewsSection } from "./movie/MovieReviewsSection";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
@@ -33,6 +34,8 @@ export function MoviePage() {
     saveMovie,
     deleteMovie,
     deleteRating,
+    saveReview,
+    deleteReview,
     markMovieWatched,
     refreshMovieFromTmdb,
     showToast
@@ -626,6 +629,16 @@ export function MoviePage() {
             isAdmin={isAdmin}
             movieId={movie.id}
             onDeleteRating={deleteRating}
+          />
+
+          <MovieReviewsSection
+            movie={movie}
+            users={users}
+            currentUser={currentUser}
+            isAdmin={isAdmin}
+            editing={editing}
+            onSaveReview={saveReview}
+            onDeleteReview={deleteReview}
           />
         </div>
       </WrapperTag>

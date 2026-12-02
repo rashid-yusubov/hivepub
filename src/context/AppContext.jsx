@@ -7,6 +7,7 @@ import {
   collection,
   db,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -252,7 +253,9 @@ export function AppProvider({ children }) {
       setMovies((prev) =>
         prev.map((m) => {
           const patch = updates.get(m.id);
-          return patch ? { ...m, ratings: patch.ratings, userRatings: patch.userRatings } : m;
+          return patch
+            ? { ...m, ratings: patch.ratings, userRatings: patch.userRatings, userReviews: patch.userReviews }
+            : m;
         })
       );
     };
@@ -262,19 +265,36 @@ export function AppProvider({ children }) {
       const unsub = onSnapshot(collection(db, "movies", movieId, "ratings"), (ratingsSnapshot) => {
         const ratings = {};
         const userRatings = {};
+        const userReviews = {};
         ratingsSnapshot.forEach((ratingDoc) => {
           const ratingData = ratingDoc.data() || {};
-          const value = Number(ratingData.value);
-          if (Number.isNaN(value)) return;
           const userFromState = usersRef.current.find((u) => u.id === ratingDoc.id);
           const label = userFromState
             ? getUserLabel(userFromState)
             : (ratingData.userLabel || ratingData.userEmail || ratingDoc.id);
-          ratings[label] = value;
-          userRatings[ratingDoc.id] = { label, value };
+
+          const rawValue = ratingData.value;
+          const value = rawValue !== undefined && rawValue !== null && rawValue !== "" ? Number(rawValue) : NaN;
+          if (!Number.isNaN(value) && value > 0) {
+            ratings[label] = value;
+            userRatings[ratingDoc.id] = { label, value };
+          }
+
+          const reviewText = typeof ratingData.review === "string" ? ratingData.review.trim() : "";
+          if (reviewText) {
+            const ts = ratingData.reviewUpdatedAt || ratingData.updatedAt || null;
+            const updatedMs = ts && typeof ts.toMillis === "function" ? ts.toMillis() : Number(ts) || 0;
+            userReviews[ratingDoc.id] = {
+              userId: ratingDoc.id,
+              label,
+              userEmail: ratingData.userEmail || "",
+              text: reviewText,
+              updatedAtMs: updatedMs
+            };
+          }
         });
 
-        pendingRatings.set(movieId, { ratings, userRatings });
+        pendingRatings.set(movieId, { ratings, userRatings, userReviews });
         if (!flushTimer) {
           flushTimer = window.setTimeout(flushRatings, 40);
         }
@@ -313,7 +333,8 @@ export function AppProvider({ children }) {
               notes: data.notes || "",
               createdAt: data.createdAt || null,
               ratings: existing?.ratings || {},
-              userRatings: existing?.userRatings || {}
+              userRatings: existing?.userRatings || {},
+              userReviews: existing?.userReviews || {}
             };
           })
           .sort((a, b) => compareValues(a.watchedOn || "", b.watchedOn || ""));
@@ -664,7 +685,7 @@ export function AppProvider({ children }) {
         userLabel: targetUser.displayName?.trim() || targetUser.email || "Пользователь",
         value,
         updatedAt: serverTimestamp()
-      });
+      }, { merge: true });
       showToast(`Оценка для фильма «${movie.title}» сохранена.`, "success", "rating");
       return true;
     } catch (error) {
@@ -676,12 +697,73 @@ export function AppProvider({ children }) {
   const deleteRating = useCallback(async (movieId, userId) => {
     if (!isAdmin) return;
     try {
-      await deleteDoc(doc(db, "movies", movieId, "ratings", userId));
+      const movie = movies.find((m) => m.id === movieId);
+      const hasReview = Boolean(movie?.userReviews?.[userId]?.text);
+      if (hasReview) {
+        await updateDoc(doc(db, "movies", movieId, "ratings", userId), {
+          value: deleteField(),
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await deleteDoc(doc(db, "movies", movieId, "ratings", userId));
+      }
       showToast("Оценка удалена.", "success", "delete");
     } catch (error) {
       showToast(getReadableError(error), "error", "delete");
     }
-  }, [isAdmin, showToast]);
+  }, [isAdmin, movies, showToast]);
+
+  const saveReview = useCallback(async (movieId, rawText) => {
+    if (!currentUser) return false;
+    const movie = movies.find((m) => m.id === movieId);
+    const text = String(rawText || "").trim();
+    if (!movie) return false;
+    if (!text) {
+      showToast("Напишите текст отзыва.", "error", "info");
+      return false;
+    }
+    const targetUser = users.find((u) => u.id === currentUser.uid);
+    if (!targetUser) {
+      showToast("Не удалось определить пользователя.", "error", "info");
+      return false;
+    }
+    try {
+      await setDoc(doc(db, "movies", movieId, "ratings", targetUser.id), {
+        userId: targetUser.id,
+        userEmail: targetUser.email,
+        userLabel: targetUser.displayName?.trim() || targetUser.email || "Пользователь",
+        review: text,
+        reviewUpdatedAt: serverTimestamp()
+      }, { merge: true });
+      showToast(`Отзыв для фильма «${movie.title}» сохранён.`, "success", "success");
+      return true;
+    } catch (error) {
+      showToast(getReadableError(error), "error", "info");
+      return false;
+    }
+  }, [currentUser, movies, showToast, users]);
+
+  const deleteReview = useCallback(async (movieId, userId) => {
+    if (!currentUser) return false;
+    if (!isAdmin && currentUser.uid !== userId) return false;
+    try {
+      const movie = movies.find((m) => m.id === movieId);
+      const hasRating = Boolean(movie?.userRatings?.[userId]?.value);
+      if (hasRating) {
+        await updateDoc(doc(db, "movies", movieId, "ratings", userId), {
+          review: deleteField(),
+          reviewUpdatedAt: deleteField()
+        });
+      } else {
+        await deleteDoc(doc(db, "movies", movieId, "ratings", userId));
+      }
+      showToast("Отзыв удалён.", "success", "delete");
+      return true;
+    } catch (error) {
+      showToast(getReadableError(error), "error", "delete");
+      return false;
+    }
+  }, [currentUser, isAdmin, movies, showToast]);
 
   const saveProfile = useCallback(async ({ displayName, email, photoURL }) => {
     if (!currentUser) return false;
@@ -830,6 +912,8 @@ export function AppProvider({ children }) {
     refreshAllMissingMoviesFromTmdb,
     saveRating,
     deleteRating,
+    saveReview,
+    deleteReview,
     saveProfile,
     exportMoviesJson
   }), [
@@ -837,7 +921,7 @@ export function AppProvider({ children }) {
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
     resetFilters, toast, showToast, clearToast, authOpen, addMovieState, ratingMovieId,
     selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, commandSearchOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
-    markMovieWatched, refreshMovieFromTmdb, refreshAllMissingMoviesFromTmdb, saveRating, deleteRating, saveProfile, exportMoviesJson
+    markMovieWatched, refreshMovieFromTmdb, refreshAllMissingMoviesFromTmdb, saveRating, deleteRating, saveReview, deleteReview, saveProfile, exportMoviesJson
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
