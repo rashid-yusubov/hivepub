@@ -30,8 +30,8 @@
       inset: 0;
       z-index: 999999;
       background:
-        radial-gradient(circle at top center, rgba(229, 9, 20, 0.12), transparent 24%),
-        linear-gradient(180deg, #16161a 0%, #0e0e11 24%, #101010 100%);
+        radial-gradient(ellipse 85% 58% at 50% -6%, rgba(196, 12, 24, 0.42) 0%, rgba(120, 8, 16, 0.18) 42%, transparent 74%),
+        linear-gradient(180deg, #0b0709 0%, #070709 42%, #050507 100%);
       display: grid;
       place-items: center;
       opacity: 1;
@@ -40,13 +40,14 @@
     }
     :root[data-theme="light"] .app-preloader {
       background:
-        radial-gradient(circle at top center, rgba(229, 9, 20, 0.06), transparent 28%),
-        linear-gradient(180deg, #f8f9fb 0%, #f3f4f6 28%, #ebedf2 100%);
+        radial-gradient(ellipse 85% 55% at 50% -6%, rgba(229, 9, 20, 0.14) 0%, rgba(229, 9, 20, 0.05) 45%, transparent 74%),
+        linear-gradient(180deg, #f8f9fb 0%, #f3f4f6 36%, #ebedf2 100%);
     }
     .app-preloader-logo {
       width: 92px;
       height: 92px;
       opacity: 0;
+      filter: drop-shadow(0 0 28px rgba(229, 9, 20, 0.3));
       transform: translateZ(0) scale(0.98);
       animation: app-preloader-logo-fade 420ms ease forwards;
     }
