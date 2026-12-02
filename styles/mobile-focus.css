@@ -280,6 +280,20 @@
   padding: 32px 36px 14px;
 }
 
+.collection-hero-bleed .panel-heading {
+  position: static;
+  margin: 0 0 18px;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+}
+
+:root[data-theme="light"] .collection-hero-bleed .panel-heading {
+  background: transparent;
+  border-bottom: none;
+}
+
 .collection-body-wrap {
   padding: 6px 36px 0;
 }
