@@ -6380,7 +6380,7 @@ label span {
     height: 22px !important;
     flex-basis: 22px !important;
     font-size: 0.68rem !important;
-    border-radius: 6px;
+    border-radius: 999px;
   }
 
   :root[data-theme="light"] .mobile-topbar {
