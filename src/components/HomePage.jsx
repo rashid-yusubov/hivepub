@@ -74,6 +74,7 @@ export function HomePage() {
   const [extrasByMovieId, setExtrasByMovieId] = useState({});
   const [posterFailed, setPosterFailed] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [sliderPaused, setSliderPaused] = useState(false);
   const recentStripRef = useRef(null);
 
   const safeIndex = plannedMovies.length ? ((slideIndex % plannedMovies.length) + plannedMovies.length) % plannedMovies.length : 0;
@@ -83,6 +84,14 @@ export function HomePage() {
     setPosterFailed(false);
     setTrailerOpen(false);
   }, [activeMovie?.id]);
+
+  useEffect(() => {
+    if (plannedMovies.length <= 1 || sliderPaused || trailerOpen) return undefined;
+    const id = window.setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % plannedMovies.length);
+    }, 7000);
+    return () => window.clearInterval(id);
+  }, [plannedMovies.length, sliderPaused, trailerOpen]);
 
   useEffect(() => {
     if (!activeMovie || !tmdbSettings?.tmdbToken || extrasByMovieId[activeMovie.id]) return undefined;
@@ -166,6 +175,8 @@ export function HomePage() {
             <div
               className="home-slider"
               tabIndex={0}
+              onMouseEnter={() => setSliderPaused(true)}
+              onMouseLeave={() => setSliderPaused(false)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowLeft") goPrev();
                 if (e.key === "ArrowRight") goNext();
