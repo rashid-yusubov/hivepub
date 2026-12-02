@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Sidebar } from "./components/Sidebar";
 import { MobileBottomNav } from "./components/MobileBottomNav";
@@ -86,18 +85,9 @@ function AppShell() {
 
       <div id="app-shell" className="page-shell">
         <Sidebar />
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={viewKey}
-            className="app-view-transition"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {currentView}
-          </motion.div>
-        </AnimatePresence>
+        <div key={viewKey} className="app-view-transition">
+          {currentView}
+        </div>
       </div>
 
       <AuthDialog />
@@ -113,10 +103,8 @@ function AppShell() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <AppProvider>
-        <AppShell />
-      </AppProvider>
-    </MotionConfig>
+    <AppProvider>
+      <AppShell />
+    </AppProvider>
   );
 }

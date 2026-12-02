@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, ExternalLink, Film, Play, Plus, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
@@ -8,19 +7,18 @@ import { ModalDialog, ModalHeader } from "./ModalDialog";
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
-const heroSlideVariants = {
-  enter: (direction) => ({ opacity: 0, x: direction > 0 ? 28 : -28 }),
-  center: { opacity: 1, x: 0 },
-  exit: (direction) => ({ opacity: 0, x: direction > 0 ? -24 : 24 })
-};
-
-function RecentMovieTile({ movie, tmdbSettings, onOpen }) {
+function RecentMovieTile({ movie, tmdbSettings, onOpen, index = 0 }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
   const avg = getAverageRating(movie);
 
   return (
-    <button className="home-recent-card" type="button" onClick={() => onOpen(movie.id)}>
+    <button
+      className="home-recent-card anim-stagger-item"
+      style={{ "--stagger-i": index }}
+      type="button"
+      onClick={() => onOpen(movie.id)}
+    >
       <div className={`poster-slot home-recent-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
         {posterUrl && !posterFailed ? (
           <img
@@ -180,20 +178,16 @@ export function HomePage() {
               className="home-slider"
               tabIndex={0}
             >
-              <AnimatePresence mode="sync">
-                {activeExtras?.backdrop ? (
-                  <motion.div
-                    key={activeMovie.id}
-                    className="home-slider-backdrop"
-                    style={{ backgroundImage: `url("${activeExtras.backdrop.replace(/"/g, '\\"')}")` }}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35, ease: "easeOut" }}
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </AnimatePresence>
+              {activeExtras?.backdrop ? (
+                <div
+                  key={activeMovie.id}
+                  className="home-slider-backdrop"
+                  style={{ backgroundImage: `url("${activeExtras.backdrop.replace(/"/g, '\\"')}")` }}
+                  aria-hidden="true"
+                />
+              ) : (
+                <div className="home-slider-backdrop is-loading-shimmer" aria-hidden="true" />
+              )}
               <div className="home-slider-ambient" aria-hidden="true" />
               <div className="home-slider-scrim" aria-hidden="true" />
 
@@ -227,22 +221,16 @@ export function HomePage() {
                 </>
               ) : null}
 
-              <AnimatePresence mode="wait" custom={slideState.direction} initial={false}>
-                <motion.div
-                  key={activeMovie.id}
-                  className="home-slider-inner"
-                  custom={slideState.direction}
-                  variants={heroSlideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              <div
+                key={activeMovie.id}
+                className="home-slider-inner"
+                data-direction={slideState.direction > 0 ? "next" : "prev"}
+              >
+                <button
+                  type="button"
+                  className={`poster-slot home-slider-poster${!activePosterUrl || posterFailed ? " poster-placeholder" : ""}`}
+                  onClick={() => openMoviePage(activeMovie.id)}
                 >
-                  <button
-                    type="button"
-                    className={`poster-slot home-slider-poster${!activePosterUrl || posterFailed ? " poster-placeholder" : ""}`}
-                    onClick={() => openMoviePage(activeMovie.id)}
-                  >
                   {activePosterUrl && !posterFailed ? (
                     <img
                       src={activePosterUrl}
@@ -321,8 +309,7 @@ export function HomePage() {
                     ) : null}
                   </div>
                 </div>
-                </motion.div>
-              </AnimatePresence>
+              </div>
 
               {plannedMovies.length > 1 ? (
                 <div className="home-slider-dots" role="tablist" aria-label="Выбор фильма к просмотру">
@@ -390,12 +377,13 @@ export function HomePage() {
             <p className="panel-hint">Просмотренных фильмов пока нет.</p>
           ) : (
             <div ref={recentStripRef} className="home-recent-strip">
-              {recentWatched.map((movie) => (
+              {recentWatched.map((movie, idx) => (
                 <RecentMovieTile
                   key={movie.id}
                   movie={movie}
                   tmdbSettings={tmdbSettings}
                   onOpen={openMoviePage}
+                  index={idx}
                 />
               ))}
             </div>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
 import { useApp } from "../context/AppContext";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
 
@@ -32,6 +31,7 @@ export function RatingDialog() {
 
   const [value, setValue] = useState(existingValue);
   const [hoverValue, setHoverValue] = useState(null);
+  const [poppingStar, setPoppingStar] = useState(null);
 
   useEffect(() => {
     setValue(existingValue);
@@ -109,22 +109,25 @@ export function RatingDialog() {
               {Array.from({ length: 10 }, (_, idx) => idx + 1).map((star) => {
                 const fill = displayed >= star ? "full" : displayed >= star - 0.5 ? "half" : "empty";
                 return (
-                  <motion.button
+                  <button
                     key={star}
                     type="button"
-                    className="rating-star"
+                    className={`rating-star${poppingStar === star ? " is-popping" : ""}`}
                     data-fill={fill}
                     aria-label={`Поставить ${star}`}
-                    whileHover={{ scale: 1.12 }}
-                    whileTap={{ scale: 0.88 }}
-                    transition={{ type: "spring", stiffness: 520, damping: 26 }}
                     onMouseMove={(e) => setHoverValue(getPointerValue(star, e))}
-                    onClick={(e) => setValue(getPointerValue(star, e))}
+                    onClick={(e) => {
+                      setValue(getPointerValue(star, e));
+                      setPoppingStar(star);
+                      window.setTimeout(() => {
+                        setPoppingStar((prev) => (prev === star ? null : prev));
+                      }, 260);
+                    }}
                   >
                     <span className="rating-star-icon" aria-hidden="true">
                       <StarSvg fill={fill} />
                     </span>
-                  </motion.button>
+                  </button>
                 );
               })}
             </div>

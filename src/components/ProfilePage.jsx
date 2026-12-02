@@ -30,12 +30,17 @@ function getTopGenre(ratedMovies, proposedMovies) {
   return bestGenre;
 }
 
-function ProfileMovieTile({ movie, badgeText, ratingValue = 0, tmdbSettings, onOpen }) {
+function ProfileMovieTile({ movie, badgeText, ratingValue = 0, tmdbSettings, onOpen, index = 0 }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = movie.poster ? resolveTmdbPosterUrl(movie.poster, tmdbSettings) : "";
 
   return (
-    <button className="profile-movie-tile" type="button" onClick={() => onOpen(movie.id)}>
+    <button
+      className="profile-movie-tile anim-stagger-item"
+      style={{ "--stagger-i": index }}
+      type="button"
+      onClick={() => onOpen(movie.id)}
+    >
       <div className={`poster-slot profile-movie-poster${!posterUrl || posterFailed ? " poster-placeholder" : ""}`}>
         {posterUrl && !posterFailed ? (
           <img
@@ -470,7 +475,7 @@ export function ProfilePage() {
             <p className="panel-hint">Нет фильмов по выбранным фильтрам.</p>
           ) : (
             <div className="profile-movies-grid">
-              {filteredRatedMovies.map(({ movie, rating }) => (
+              {filteredRatedMovies.map(({ movie, rating }, idx) => (
                 <ProfileMovieTile
                   key={movie.id}
                   movie={movie}
@@ -478,6 +483,7 @@ export function ProfilePage() {
                   ratingValue={rating}
                   tmdbSettings={tmdbSettings}
                   onOpen={openMoviePage}
+                  index={idx}
                 />
               ))}
             </div>
@@ -521,7 +527,7 @@ export function ProfilePage() {
             <p className="panel-hint">Нет фильмов с таким статусом.</p>
           ) : (
             <div className="profile-movies-grid">
-              {filteredProposedMovies.map((movie) => {
+              {filteredProposedMovies.map((movie, idx) => {
                 const isPlanned = movie.status === "planned";
                 const avg = isPlanned ? 0 : getAverageRating(movie);
                 return (
@@ -532,6 +538,7 @@ export function ProfilePage() {
                     ratingValue={!isPlanned && avg > 0 ? avg : 0}
                     tmdbSettings={tmdbSettings}
                     onOpen={openMoviePage}
+                    index={idx}
                   />
                 );
               })}

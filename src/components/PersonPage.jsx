@@ -19,7 +19,7 @@ function getDepartmentLabel(department) {
   }
 }
 
-function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
+function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie, index = 0 }) {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = credit.poster ? resolveTmdbPosterUrl(credit.poster, tmdbSettings) : "";
   const numericRating = clubMovie
@@ -59,7 +59,12 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
 
   if (clubMovie) {
     return (
-      <button className="profile-movie-tile" type="button" onClick={() => onOpenClubMovie(clubMovie.id)}>
+      <button
+        className="profile-movie-tile anim-stagger-item"
+        style={{ "--stagger-i": index }}
+        type="button"
+        onClick={() => onOpenClubMovie(clubMovie.id)}
+      >
         {content}
       </button>
     );
@@ -67,7 +72,8 @@ function CreditTile({ credit, clubMovie, tmdbSettings, onOpenClubMovie }) {
 
   return (
     <a
-      className="profile-movie-tile person-credit-link"
+      className="profile-movie-tile person-credit-link anim-stagger-item"
+      style={{ "--stagger-i": index }}
       href={`https://www.themoviedb.org/movie/${encodeURIComponent(credit.tmdbId)}`}
       target="_blank"
       rel="noopener noreferrer"
@@ -172,10 +178,20 @@ export function PersonPage() {
   if (loading) {
     return (
       <main className="board profile-board">
-        <div className="profile-page-wrap">
-          <div className="empty-state movie-not-found">
-            <h3>Загрузка профиля...</h3>
-            <p>Получаем фильмографию и данные из TMDB.</p>
+        <div className="profile-page-wrap person-skeleton" aria-busy="true" aria-label="Загрузка профиля">
+          <div className="person-skeleton-hero">
+            <div className="skeleton-box person-skeleton-photo" />
+            <div className="person-skeleton-info">
+              <div className="skeleton-box skeleton-pill" />
+              <div className="skeleton-box skeleton-title" />
+              <div className="skeleton-box skeleton-line" />
+              <div className="skeleton-box skeleton-line skeleton-line-short" />
+            </div>
+          </div>
+          <div className="profile-movies-grid">
+            {Array.from({ length: 6 }, (_, idx) => (
+              <div key={idx} className="skeleton-box person-skeleton-card" />
+            ))}
           </div>
         </div>
       </main>
@@ -279,13 +295,14 @@ export function PersonPage() {
               <span className="movie-section-count">{person.crewCredits.length}</span>
             </div>
             <div className="profile-movies-grid">
-              {person.crewCredits.slice(0, 18).map((credit) => (
+              {person.crewCredits.slice(0, 18).map((credit, idx) => (
                 <CreditTile
                   key={`crew-${credit.tmdbId}`}
                   credit={credit}
                   clubMovie={clubMoviesByTmdbId.get(credit.tmdbId) || null}
                   tmdbSettings={tmdbSettings}
                   onOpenClubMovie={openMoviePage}
+                  index={idx}
                 />
               ))}
             </div>
@@ -299,13 +316,14 @@ export function PersonPage() {
               <span className="movie-section-count">{person.castCredits.length}</span>
             </div>
             <div className="profile-movies-grid">
-              {visibleCast.map((credit) => (
+              {visibleCast.map((credit, idx) => (
                 <CreditTile
                   key={`cast-${credit.tmdbId}`}
                   credit={credit}
                   clubMovie={clubMoviesByTmdbId.get(credit.tmdbId) || null}
                   tmdbSettings={tmdbSettings}
                   onOpenClubMovie={openMoviePage}
+                  index={idx}
                 />
               ))}
             </div>

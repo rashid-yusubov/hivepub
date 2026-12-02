@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Bookmark, Film, Home, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, User, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getUserLabel } from "../lib/utils";
@@ -61,6 +60,28 @@ export function Sidebar() {
 
   const plannedCount = movies.filter((m) => m.status === "planned").length;
   const watchedCount = movies.length - plannedCount;
+  const tabListRef = useRef(null);
+  const [pillStyle, setPillStyle] = useState({ top: 0, height: 40, ready: false });
+
+  useLayoutEffect(() => {
+    const container = tabListRef.current;
+    if (!container) return undefined;
+
+    const updatePill = () => {
+      const activeBtn = container.querySelector(".sidebar-item.is-active");
+      if (!activeBtn) return;
+      setPillStyle({
+        top: activeBtn.offsetTop,
+        height: activeBtn.offsetHeight,
+        ready: true
+      });
+    };
+
+    updatePill();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updatePill) : null;
+    ro?.observe(container);
+    return () => ro?.disconnect();
+  }, [activeTab, collapsed]);
 
   const handleSearchClick = () => {
     if (collapsed) {
@@ -200,7 +221,17 @@ export function Sidebar() {
 
           <nav className="sidebar-nav" aria-label="Разделы">
             <div className="sidebar-group">
-              <div className="sidebar-group-items" role="tablist" aria-label="Разделы фильмов">
+              <div ref={tabListRef} className="sidebar-group-items" role="tablist" aria-label="Разделы фильмов">
+                {pillStyle.ready ? (
+                  <span
+                    className="sidebar-active-pill"
+                    style={{
+                      transform: `translateY(${pillStyle.top}px)`,
+                      height: `${pillStyle.height}px`
+                    }}
+                    aria-hidden="true"
+                  />
+                ) : null}
                 <button
                   className={`sidebar-item${activeTab === "home" ? " is-active" : ""}`}
                   type="button"
@@ -209,14 +240,6 @@ export function Sidebar() {
                   title="Главная"
                   onClick={() => handleTabSelect("home")}
                 >
-                  {activeTab === "home" ? (
-                    <motion.span
-                      layoutId="sidebar-active-pill"
-                      className="sidebar-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
                   <Home size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">Главная</span>
                 </button>
@@ -228,14 +251,6 @@ export function Sidebar() {
                   title="Просмотренные"
                   onClick={() => handleTabSelect("watched")}
                 >
-                  {activeTab === "watched" ? (
-                    <motion.span
-                      layoutId="sidebar-active-pill"
-                      className="sidebar-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
                   <Film size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">Просмотренные</span>
                   <span className="sidebar-item-count">{watchedCount}</span>
@@ -248,14 +263,6 @@ export function Sidebar() {
                   title="К просмотру"
                   onClick={() => handleTabSelect("planned")}
                 >
-                  {activeTab === "planned" ? (
-                    <motion.span
-                      layoutId="sidebar-active-pill"
-                      className="sidebar-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
                   <Bookmark size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">К просмотру</span>
                   <span className="sidebar-item-count">{plannedCount}</span>

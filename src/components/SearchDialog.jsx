@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { Clock, Film, Plus, Search, Star, User, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import {
@@ -239,33 +238,41 @@ export function SearchDialog() {
     }
   };
 
+  const [rendered, setRendered] = useState(commandSearchOpen);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (commandSearchOpen) {
+      setClosing(false);
+      setRendered(true);
+      return undefined;
+    }
+    if (!rendered) return undefined;
+    setClosing(true);
+    const id = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, 160);
+    return () => window.clearTimeout(id);
+  }, [commandSearchOpen, rendered]);
+
+  if (!rendered) return null;
+
   let runningIdx = 0;
 
   return (
-    <AnimatePresence>
-      {commandSearchOpen ? (
-        <motion.div
-          key="spotlight-backdrop"
-          className="spotlight-backdrop"
-          onMouseDown={closeSearch}
-          role="presentation"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16, ease: "easeOut" }}
-        >
-          <motion.div
-            key="spotlight-dialog"
-            className="spotlight-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Поиск по сайту и TMDB"
-            onMouseDown={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, y: -10, scale: 0.965 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          >
+    <div
+      className={`spotlight-backdrop${closing ? " is-closing" : ""}`}
+      onMouseDown={closeSearch}
+      role="presentation"
+    >
+      <div
+        className="spotlight-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Поиск по сайту и TMDB"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="spotlight-input-row">
           <Search size={18} className="spotlight-search-icon" aria-hidden="true" />
           <input
@@ -485,9 +492,7 @@ export function SearchDialog() {
             </button>
           </div>
         ) : null}
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

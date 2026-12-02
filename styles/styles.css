@@ -510,14 +510,24 @@ body,
   transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
+.sidebar-group-items {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .sidebar-active-pill {
   position: absolute;
-  inset: -1px;
+  top: 0;
+  left: -1px;
+  right: -1px;
   z-index: 0;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: inherit;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.11);
   pointer-events: none;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sidebar-item:hover {
@@ -6596,4 +6606,258 @@ label span {
 :root[data-theme="light"] .sidebar-user-badge:focus-visible,
 :root[data-theme="light"] .sidebar-auth-button:focus-visible {
   box-shadow: 0 0 0 2px #111827;
+}
+
+/* ============================================================
+   CSS Motion & Micro-interactions
+   ============================================================ */
+
+.app-view-transition {
+  animation: app-view-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes app-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Modals open & close */
+.dialog[open] {
+  animation: modal-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dialog.is-closing {
+  animation: modal-exit 160ms ease both;
+  pointer-events: none;
+}
+
+@keyframes modal-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+}
+
+.dialog::backdrop {
+  animation: spotlight-fade-in 160ms ease both;
+}
+
+.dialog.is-closing::backdrop {
+  animation: spotlight-fade-out 160ms ease both;
+}
+
+/* Spotlight Search open & close */
+.spotlight-backdrop {
+  animation: spotlight-fade-in 150ms ease both;
+}
+
+.spotlight-backdrop.is-closing {
+  animation: spotlight-fade-out 150ms ease both;
+  pointer-events: none;
+}
+
+.spotlight-dialog {
+  animation: spotlight-pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.spotlight-backdrop.is-closing .spotlight-dialog {
+  animation: spotlight-pop-out 150ms ease both;
+}
+
+@keyframes spotlight-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes spotlight-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes spotlight-pop-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes spotlight-pop-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-8px) scale(0.975); }
+}
+
+/* Home Hero Slider directional transition */
+.home-slider-inner[data-direction="next"] {
+  animation: home-slide-next 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.home-slider-inner[data-direction="prev"] {
+  animation: home-slide-prev 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes home-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes home-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Staggered card entrance */
+.anim-stagger-item {
+  animation: stagger-fade-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 14) * 26ms);
+}
+
+@keyframes stagger-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Rating star spring pop */
+.rating-star.is-popping .rating-star-icon {
+  animation: rating-star-pop 260ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes rating-star-pop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+
+/* Shimmer skeletons */
+.skeleton-box,
+.home-slider-backdrop.is-loading-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.skeleton-box::after,
+.home-slider-backdrop.is-loading-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 100%
+  );
+  animation: shimmer-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer-sweep {
+  100% { transform: translateX(100%); }
+}
+
+.person-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.person-skeleton-hero {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.person-skeleton-photo {
+  width: 180px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-lg);
+}
+
+.person-skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton-pill {
+  width: 110px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.skeleton-title {
+  width: min(340px, 75%);
+  height: 36px;
+  border-radius: var(--radius-md);
+}
+
+.skeleton-line {
+  width: min(560px, 95%);
+  height: 16px;
+  border-radius: 8px;
+}
+
+.skeleton-line-short {
+  width: min(380px, 68%);
+}
+
+.person-skeleton-card {
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 640px) {
+  .person-skeleton-hero {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .person-skeleton-photo {
+    width: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-view-transition,
+  .dialog[open],
+  .dialog.is-closing,
+  .spotlight-backdrop,
+  .spotlight-dialog,
+  .home-slider-inner[data-direction],
+  .anim-stagger-item,
+  .rating-star.is-popping .rating-star-icon,
+  .skeleton-box::after,
+  .home-slider-backdrop.is-loading-shimmer::after {
+    animation: none !important;
+  }
+
+  .sidebar-active-pill {
+    transition: none !important;
+  }
 }

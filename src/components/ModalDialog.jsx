@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 export function ModalHeader({ title, subtitle, onClose, leftAction = null }) {
@@ -21,29 +20,48 @@ export function ModalHeader({ title, subtitle, onClose, leftAction = null }) {
   );
 }
 
-function ModalDialogContent({ onClose, className = "", children }) {
+export function ModalDialog({ open, onClose, className = "", children }) {
   const ref = useRef(null);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
+    if (open) {
+      setClosing(false);
+      setRendered(true);
+      return undefined;
+    }
+
+    if (!rendered) return undefined;
+    setClosing(true);
+    const id = window.setTimeout(() => {
+      const dialog = ref.current;
+      if (dialog?.open) {
+        dialog.close();
+      }
+      setRendered(false);
+      setClosing(false);
+    }, 170);
+    return () => window.clearTimeout(id);
+  }, [open, rendered]);
+
+  useEffect(() => {
+    if (!rendered || closing) return undefined;
     const dialog = ref.current;
     if (dialog && !dialog.open) {
       dialog.showModal();
     }
-    return () => {
-      if (dialog?.open) {
-        dialog.close();
-      }
-    };
-  }, []);
+    return undefined;
+  }, [rendered, closing]);
+
+  if (!rendered) {
+    return null;
+  }
 
   return (
-    <motion.dialog
+    <dialog
       ref={ref}
-      className={`dialog ${className}`.trim()}
-      initial={{ opacity: 0, y: 10, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 6, scale: 0.97 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+      className={`dialog ${closing ? "is-closing " : ""}${className}`.trim()}
       onCancel={(e) => {
         e.preventDefault();
         onClose?.();
@@ -55,18 +73,6 @@ function ModalDialogContent({ onClose, className = "", children }) {
       }}
     >
       {children}
-    </motion.dialog>
-  );
-}
-
-export function ModalDialog({ open, onClose, className = "", children }) {
-  return (
-    <AnimatePresence>
-      {open ? (
-        <ModalDialogContent key="modal" onClose={onClose} className={className}>
-          {children}
-        </ModalDialogContent>
-      ) : null}
-    </AnimatePresence>
+    </dialog>
   );
 }

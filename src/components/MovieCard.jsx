@@ -6,7 +6,7 @@ import { formatDate, formatRuntime, getAllRatings, getAverageRating, getRatingTo
 import { UserAvatar } from "./UserAvatar";
 import { UserHoverCard } from "./UserHoverCard";
 
-export function MovieCard({ movie }) {
+export function MovieCard({ movie, index = 0 }) {
   const { currentUser, users, tmdbSettings, openMoviePage, setRatingMovieId, setAuthOpen } = useApp();
   const [posterFailed, setPosterFailed] = useState(false);
 
@@ -30,7 +30,8 @@ export function MovieCard({ movie }) {
 
   return (
     <article
-      className="movie-card"
+      className="movie-card anim-stagger-item"
+      style={{ "--stagger-i": index }}
       tabIndex={0}
       role="button"
       aria-label={`Подробнее о фильме «${movie.title}»`}
