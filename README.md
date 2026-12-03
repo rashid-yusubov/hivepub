@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icons/android-chrome-192x192.png" alt="ПИДР (HivePub) Logo" width="96" height="96">
+  <img src="public/assets/icons/android-chrome-192x192.png" alt="ПИДР (HivePub) Logo" width="96" height="96">
 </p>
 
 <h1 align="center">ПИДР (HivePub)</h1>
@@ -84,7 +84,7 @@ npm run dev
 
 ```text
 hivepub/
-├── assets/                  # Иконки, манифест и SVG-логотип
+├── public/assets/           # Иконки, манифест и SVG-логотип
 ├── src/
 │   ├── components/          # UI-компоненты, страницы и модальные окна
 │   │   └── movie/           # Подкомпоненты страницы фильма (CastCard, MovieRatingsSection)
