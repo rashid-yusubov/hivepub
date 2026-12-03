@@ -20,6 +20,35 @@
 
 ---
 
+## Скриншоты
+
+| Главная | Страница фильма |
+| :---: | :---: |
+| ![Главная](docs/screenshots/home.jpg) | ![Страница фильма](docs/screenshots/movie-page.jpg) |
+
+<details>
+<summary>Смотреть ещё скриншоты (9)</summary>
+
+| Просмотренные (список) | Просмотренные (сетка) |
+| :---: | :---: |
+| ![Просмотренные — список](docs/screenshots/watched-list.jpg) | ![Просмотренные — сетка](docs/screenshots/watched-grid.jpg) |
+
+| К просмотру | Поиск (`Ctrl+K`) |
+| :---: | :---: |
+| ![К просмотру](docs/screenshots/planned-list.jpg) | ![Spotlight-поиск](docs/screenshots/spotlight-search.jpg) |
+
+| Профиль участника | Страница актёра |
+| :---: | :---: |
+| ![Профиль участника](docs/screenshots/profile-page.jpg) | ![Страница актёра](docs/screenshots/person-page.jpg) |
+
+| Оценка фильма | Вход в аккаунт | Прелоадер |
+| :---: | :---: | :---: |
+| ![Оценка фильма](docs/screenshots/rating-dialog.jpg) | ![Вход в аккаунт](docs/screenshots/auth.jpg) | ![Прелоадер](docs/screenshots/preloader.jpg) |
+
+</details>
+
+---
+
 ## Возможности
 
 - **Главная и каталог**
@@ -84,6 +113,7 @@ npm run dev
 
 ```text
 hivepub/
+├── docs/screenshots/        # Скриншоты интерфейса для README
 ├── public/assets/           # Иконки, манифест и SVG-логотип
 ├── src/
 │   ├── components/          # UI-компоненты, страницы и модальные окна
