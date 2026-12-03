@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/assets/icons/android-chrome-192x192.png" alt="ПИДР (HivePub) Logo" width="96" height="96">
+  <img src="public/assets/icons/android-chrome-192x192.png" alt="ПИДР (Правильный и достоверный рейтинг) Logo" width="96" height="96">
 </p>
 
-<h1 align="center">ПИДР (HivePub)</h1>
+<h1 align="center">ПИДР (Правильный и достоверный рейтинг)</h1>
 
 <p align="center">
   Веб-приложение для киноклуба: каталог просмотренных фильмов, список «К просмотру», оценки участников и интеграция с TMDB.
