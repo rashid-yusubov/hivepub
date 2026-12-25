@@ -1,0 +1,390 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (HivePub — project pidr-48d48)
+    // ===============================================================
+    //
+    // Admin identity:
+    //   Derived strictly from verified Firebase Auth token claims:
+    //   request.auth.token.email == 'rashid221097@gmail.com'
+    //   && request.auth.token.email_verified == true
+    //   (Never trusted from client-writable Firestore document fields.)
+    //
+    // Collection: movies/{movieId}
+    //   Document ID: auto-generated Firestore ID
+    //   Fields:
+    //     - title: string (required, 1..200 chars)
+    //     - originalTitle: string (optional, 0..200 chars)
+    //     - tmdbId: string (optional, 0..32 chars)
+    //     - status: string (required, enum: 'planned' | 'watched')
+    //     - year: string (optional, 0..10 chars)
+    //     - watchedOn: string (optional, 0..32 chars; empty for non-admin planned creates)
+    //     - genre: string (optional, 0..300 chars)
+    //     - director: string (optional, 0..300 chars)
+    //     - runtime: string (optional, 0..10 chars)
+    //     - poster: string (optional, 0..500000 chars; empty, http(s) URL, relative TMDB path, or raster data:image base64)
+    //     - notes: string (optional, 0..5000 chars)
+    //     - createdBy: string (optional, 0..128 chars; immutable for non-admin owners)
+    //     - createdByLabel: string (optional, 0..120 chars; immutable for non-admin owners)
+    //     - createdAt: timestamp (optional; equals request.time on create, immutable on update)
+    //     - updatedAt: timestamp (optional; equals request.time when written)
+    //
+    // Subcollection: movies/{movieId}/ratings/{userId}
+    //   Document ID: Firebase Auth UID of the rating/review author
+    //   Fields:
+    //     - userId: string (optional, must equal document userId if present)
+    //     - userEmail: string (optional, 0..320 chars)
+    //     - userLabel: string (optional, 0..120 chars)
+    //     - value: number (optional, 0.5..10; may be omitted/deleted if review exists)
+    //     - review: string (optional, 0..2000 chars; may be omitted/deleted if rating exists)
+    //     - updatedAt: timestamp (optional; equals request.time when written)
+    //     - reviewUpdatedAt: timestamp (optional; equals request.time when written)
+    //
+    // Collection: users/{userId}
+    //   Document ID: Firebase Auth UID
+    //   Fields:
+    //     - email: string (required, empty or valid email <= 320 chars)
+    //     - displayName: string (optional, 0..120 chars)
+    //     - photoURL: string (optional, 0..200000 chars; empty, http(s) URL, or raster data:image base64)
+    //     - active: bool (optional)
+    //     - roleView: string (optional, enum: 'user' | 'admin'; non-admins may only set 'user' on create and cannot modify on update)
+    //     - createdAt: timestamp (optional; equals request.time on create, immutable on update)
+    //     - updatedAt: timestamp (optional; equals request.time when written)
+    //
+    // Subcollection: users/{userId}/library/{entryId}
+    //   Document ID: entry key (e.g. 'tmdb_123' / 'movie_abc') or auto ID
+    //   Fields:
+    //     - entryKey: string (optional, 1..128 chars)
+    //     - tmdbId: string (optional, 0..32 chars)
+    //     - movieId: string (optional, 0..128 chars)
+    //     - title: string (required, 1..200 chars)
+    //     - originalTitle: string (optional, 0..200 chars)
+    //     - year: string (optional, 0..10 chars)
+    //     - genre: string (optional, 0..200 chars)
+    //     - runtime: string (optional, 0..8 chars)
+    //     - director: string (optional, 0..200 chars)
+    //     - poster: string (optional, 0..1000 chars; empty, http(s) URL, or relative TMDB path)
+    //     - notes: string (optional, 0..2000 chars)
+    //     - status: string (required, enum: 'planned' | 'watched')
+    //     - watchedAt: string (optional, 0..32 chars)
+    //     - createdAt: timestamp (optional; equals request.time on create, immutable on update)
+    //     - updatedAt: timestamp (optional; equals request.time when written)
+    //
+    // Document: settings/integrations
+    //   Fields:
+    //     - tmdbToken: string (optional, 0..512 chars)
+    //     - tmdbLanguage: string (optional, 0..32 chars)
+    //     - tmdbPosterSize: string (optional, 0..32 chars)
+    //     - tmdbAutoProxy: bool (optional)
+    //     - tmdbUseProxy: bool (optional)
+    //     - tmdbProxyHost: string (optional, 0..512 chars)
+    //     - updatedAt: timestamp (optional; equals request.time when written)
+    //     - updatedBy: string (optional, 0..320 chars)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email == 'rashid221097@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 320 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+          data[field].size() >= minLen &&
+          data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isTimestampServerNowOnCreate(data, field) {
+      return !(field in data) || data[field] == request.time;
+    }
+
+    function isTimestampServerNowIfChanged(field) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([field]) ||
+        !(field in request.resource.data) ||
+        request.resource.data[field] == request.time;
+    }
+
+    // Allows empty string, http(s) URL, relative TMDB path (/abc.jpg),
+    // or base64-encoded raster image data URL (rejects javascript:/html/svg payloads).
+    function isValidPosterOrAvatar(value, maxLen, allowDataUrl, allowRelativePath) {
+      return value is string &&
+        value.size() <= maxLen &&
+        (
+          value == '' ||
+          value.matches("^https?://.*") ||
+          (allowRelativePath && value.matches("^/[A-Za-z0-9_./-]+$")) ||
+          (allowDataUrl && value.matches("^data:image/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$"))
+        );
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked on BOTH create and update)
+    // ===============================================================
+
+    function isValidMovie(data) {
+      return hasOnlyAllowedFields([
+          'title', 'originalTitle', 'tmdbId', 'status', 'year', 'watchedOn',
+          'genre', 'director', 'runtime', 'poster', 'notes',
+          'createdBy', 'createdByLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['title', 'status']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.status in ['planned', 'watched'] &&
+        isValidOptionalString(data, 'originalTitle', 0, 200) &&
+        isValidOptionalString(data, 'tmdbId', 0, 32) &&
+        isValidOptionalString(data, 'year', 0, 10) &&
+        isValidOptionalString(data, 'watchedOn', 0, 32) &&
+        isValidOptionalString(data, 'genre', 0, 300) &&
+        isValidOptionalString(data, 'director', 0, 300) &&
+        isValidOptionalString(data, 'runtime', 0, 10) &&
+        (!('poster' in data) || isValidPosterOrAvatar(data.poster, 500000, true, true)) &&
+        isValidOptionalString(data, 'notes', 0, 5000) &&
+        isValidOptionalString(data, 'createdBy', 0, 128) &&
+        isValidOptionalString(data, 'createdByLabel', 0, 120) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidRating(data, userId) {
+      return hasOnlyAllowedFields([
+          'userId', 'userEmail', 'userLabel', 'value', 'review', 'updatedAt', 'reviewUpdatedAt'
+        ]) &&
+        (!('userId' in data) || (data.userId is string && data.userId == userId)) &&
+        isValidOptionalString(data, 'userEmail', 0, 320) &&
+        isValidOptionalString(data, 'userLabel', 0, 120) &&
+        (!('value' in data) || (data.value is number && data.value >= 0.5 && data.value <= 10)) &&
+        isValidOptionalString(data, 'review', 0, 2000) &&
+        isValidOptionalTimestamp(data, 'updatedAt') &&
+        isValidOptionalTimestamp(data, 'reviewUpdatedAt');
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields([
+          'email', 'displayName', 'photoURL', 'active', 'roleView', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['email']) &&
+        data.email is string && (data.email == '' || isValidEmail(data.email)) &&
+        isValidOptionalString(data, 'displayName', 0, 120) &&
+        (!('photoURL' in data) || isValidPosterOrAvatar(data.photoURL, 200000, true, false)) &&
+        isValidOptionalBool(data, 'active') &&
+        (!('roleView' in data) || data.roleView in ['user', 'admin']) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidLibraryEntry(data) {
+      return hasOnlyAllowedFields([
+          'entryKey', 'tmdbId', 'movieId', 'title', 'originalTitle', 'year',
+          'genre', 'runtime', 'director', 'poster', 'notes', 'status',
+          'watchedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['title', 'status']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.status in ['planned', 'watched'] &&
+        isValidOptionalString(data, 'entryKey', 1, 128) &&
+        isValidOptionalString(data, 'tmdbId', 0, 32) &&
+        isValidOptionalString(data, 'movieId', 0, 128) &&
+        isValidOptionalString(data, 'originalTitle', 0, 200) &&
+        isValidOptionalString(data, 'year', 0, 10) &&
+        isValidOptionalString(data, 'genre', 0, 200) &&
+        isValidOptionalString(data, 'runtime', 0, 8) &&
+        isValidOptionalString(data, 'director', 0, 200) &&
+        (!('poster' in data) || isValidPosterOrAvatar(data.poster, 1000, false, true)) &&
+        isValidOptionalString(data, 'notes', 0, 2000) &&
+        isValidOptionalString(data, 'watchedAt', 0, 32) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidIntegrationsSettings(data) {
+      return hasOnlyAllowedFields([
+          'tmdbToken', 'tmdbLanguage', 'tmdbPosterSize',
+          'tmdbAutoProxy', 'tmdbUseProxy', 'tmdbProxyHost',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isValidOptionalString(data, 'tmdbToken', 0, 512) &&
+        isValidOptionalString(data, 'tmdbLanguage', 0, 32) &&
+        isValidOptionalString(data, 'tmdbPosterSize', 0, 32) &&
+        isValidOptionalBool(data, 'tmdbAutoProxy') &&
+        isValidOptionalBool(data, 'tmdbUseProxy') &&
+        isValidOptionalString(data, 'tmdbProxyHost', 0, 512) &&
+        isValidOptionalTimestamp(data, 'updatedAt') &&
+        isValidOptionalString(data, 'updatedBy', 0, 320);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Club Movies (public read so signed-out guests can browse)
+    match /movies/{movieId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidMovie(request.resource.data) &&
+        isTimestampServerNowOnCreate(request.resource.data, 'createdAt') &&
+        isTimestampServerNowOnCreate(request.resource.data, 'updatedAt') &&
+        (
+          isAdmin() ||
+          (
+            request.resource.data.status == 'planned' &&
+            request.resource.data.get('createdBy', '') == request.auth.uid &&
+            (!('watchedOn' in request.resource.data) || request.resource.data.watchedOn == '')
+          )
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidMovie(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        isTimestampServerNowIfChanged('updatedAt') &&
+        (
+          isAdmin() ||
+          (
+            resource.data.createdBy == request.auth.uid &&
+            resource.data.status == 'planned' &&
+            request.resource.data.status == 'planned' &&
+            areImmutableFieldsUnchanged(['createdBy', 'createdByLabel'])
+          )
+        );
+
+      allow delete: if isAdmin() ||
+        (
+          isAuthenticated() &&
+          resource.data.createdBy == request.auth.uid &&
+          resource.data.status == 'planned'
+        );
+
+      // 2. Ratings & Reviews (public read; owner or admin write/delete)
+      match /ratings/{userId} {
+        allow read: if true;
+
+        allow create: if (isOwner(userId) || isAdmin()) &&
+          isValidRating(request.resource.data, userId) &&
+          isTimestampServerNowOnCreate(request.resource.data, 'updatedAt') &&
+          isTimestampServerNowOnCreate(request.resource.data, 'reviewUpdatedAt');
+
+        allow update: if (isOwner(userId) || isAdmin()) &&
+          isValidRating(request.resource.data, userId) &&
+          isTimestampServerNowIfChanged('updatedAt') &&
+          isTimestampServerNowIfChanged('reviewUpdatedAt');
+
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // 3. Users (authenticated members can read profiles; owner writes with roleView locked down)
+    // NOTE: Because 'email' lives in this document alongside displayName/photoURL,
+    // any signed-in member can read other members' emails. Consider splitting
+    // public profile fields from private PII if the club opens to untrusted users.
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        isTimestampServerNowOnCreate(request.resource.data, 'createdAt') &&
+        isTimestampServerNowOnCreate(request.resource.data, 'updatedAt') &&
+        (
+          (isAdmin() && (isOwner(userId) || request.resource.data.get('roleView', 'user') == 'user')) ||
+          (isOwner(userId) && request.resource.data.get('roleView', 'user') == 'user')
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        isTimestampServerNowIfChanged('updatedAt') &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            (
+              ('roleView' in resource.data && request.resource.data.get('roleView', null) == resource.data.roleView) ||
+              (!('roleView' in resource.data) && request.resource.data.get('roleView', 'user') == 'user')
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      // 4. Personal Library per user (authenticated read; owner-only write/delete)
+      match /library/{entryId} {
+        allow read: if isAuthenticated();
+
+        allow create: if isOwner(userId) &&
+          isValidLibraryEntry(request.resource.data) &&
+          isTimestampServerNowOnCreate(request.resource.data, 'createdAt') &&
+          isTimestampServerNowOnCreate(request.resource.data, 'updatedAt');
+
+        allow update: if isOwner(userId) &&
+          isValidLibraryEntry(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']) &&
+          isTimestampServerNowIfChanged('updatedAt');
+
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // 5. Integration Settings (public read for TMDB config on boot; admin-only write)
+    // NOTE: Avoid storing secret API tokens in this publicly readable document.
+    match /settings/integrations {
+      allow read: if true;
+
+      allow create: if isAdmin() &&
+        isValidIntegrationsSettings(request.resource.data) &&
+        isTimestampServerNowOnCreate(request.resource.data, 'updatedAt');
+
+      allow update: if isAdmin() &&
+        isValidIntegrationsSettings(request.resource.data) &&
+        isTimestampServerNowIfChanged('updatedAt');
+
+      allow delete: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

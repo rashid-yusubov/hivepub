@@ -44,6 +44,12 @@ import {
   parseTmdbMovieIdFromHash,
   saveMoviesToCache
 } from "../lib/moviesCache";
+import {
+  buildLibraryEntryPayload,
+  buildUnifiedUserLibrary,
+  getLibraryEntryKey,
+  isClubMovieRatedByUser
+} from "../lib/library";
 import { useThemeState } from "../hooks/useThemeState";
 import { useToastState } from "../hooks/useToastState";
 
@@ -55,6 +61,7 @@ export function AppProvider({ children }) {
   const [authReady, setAuthReady] = useState(false);
   const [users, setUsers] = useState([]);
   const [movies, setMovies] = useState(() => loadMoviesFromCache());
+  const [myRawLibrary, setMyRawLibrary] = useState([]);
   const [tmdbSettings, setTmdbSettings] = useState({
     tmdbToken: "",
     tmdbLanguage: "ru-RU",
@@ -432,6 +439,207 @@ export function AppProvider({ children }) {
     };
   }, []);
 
+  // Personal library realtime listener for the signed-in user
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setMyRawLibrary([]);
+      return undefined;
+    }
+
+    const colRef = collection(db, "users", currentUser.uid, "library");
+    const unsub = onSnapshot(
+      colRef,
+      (snapshot) => {
+        const items = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data() || {};
+          return {
+            entryKey: data.entryKey || docSnap.id,
+            tmdbId: String(data.tmdbId || ""),
+            movieId: String(data.movieId || ""),
+            title: String(data.title || ""),
+            originalTitle: String(data.originalTitle || ""),
+            year: String(data.year || ""),
+            genre: String(data.genre || ""),
+            runtime: String(data.runtime || ""),
+            director: String(data.director || ""),
+            poster: String(data.poster || ""),
+            notes: String(data.notes || ""),
+            status: data.status === "watched" ? "watched" : "planned",
+            watchedAt: String(data.watchedAt || ""),
+            updatedAt: data.updatedAt || null
+          };
+        });
+        setMyRawLibrary(items);
+      },
+      () => {
+        // Keep graceful empty state if rules are not yet deployed
+        setMyRawLibrary([]);
+      }
+    );
+
+    return () => {
+      try { unsub(); } catch { /* ignore */ }
+    };
+  }, [currentUser?.uid]);
+
+  const myLibrary = useMemo(() => (
+    buildUnifiedUserLibrary({
+      libraryEntries: myRawLibrary,
+      movies,
+      uid: currentUser?.uid || ""
+    })
+  ), [myRawLibrary, movies, currentUser?.uid]);
+
+  const myLibraryByKey = useMemo(() => {
+    const map = new Map();
+    for (const item of myLibrary) {
+      if (item.entryKey) map.set(item.entryKey, item);
+      if (item.tmdbId) map.set(`tmdb_${item.tmdbId}`, item);
+      if (item.movieId) map.set(`movie_${item.movieId}`, item);
+    }
+    return map;
+  }, [myLibrary]);
+
+  const getPersonalLibraryEntry = useCallback(({ tmdbId = "", movieId = "" } = {}) => {
+    if (tmdbId) {
+      const hit = myLibraryByKey.get(`tmdb_${String(tmdbId).trim()}`);
+      if (hit) return hit;
+    }
+    if (movieId) {
+      const hit = myLibraryByKey.get(`movie_${String(movieId).trim()}`);
+      if (hit) return hit;
+    }
+    return null;
+  }, [myLibraryByKey]);
+
+  const setPersonalLibraryStatus = useCallback(async ({ tmdbMovie = null, clubMovie = null, status = "planned" }) => {
+    if (!currentUser?.uid) {
+      setAuthOpen(true);
+      return false;
+    }
+
+    const tmdbId = String(tmdbMovie?.tmdbId || tmdbMovie?.id || clubMovie?.tmdbId || "").trim();
+    const movieId = String(clubMovie?.id || "").trim();
+    const existing = getPersonalLibraryEntry({ tmdbId, movieId });
+    const clubMatch = clubMovie
+      || (movieId ? movies.find((m) => m.id === movieId) : null)
+      || (tmdbId ? movies.find((m) => String(m.tmdbId || "").trim() === tmdbId) : null)
+      || null;
+    const isRatedInClub = Boolean(clubMatch && isClubMovieRatedByUser(clubMatch, currentUser.uid));
+
+    if (isRatedInClub && status === "none") {
+      showToast("У фильма есть ваша оценка — сначала удалите оценку, чтобы убрать его из «Просмотрено».", "error", "delete");
+      return false;
+    }
+    if (existing?.source === "club-planned" && status === "none") {
+      showToast("Этот фильм предложен вами в клубе — чтобы убрать его, удалите его на странице фильма.", "error", "delete");
+      return false;
+    }
+    if (isRatedInClub && status === "planned") {
+      showToast("Фильм уже оценён вами, поэтому он отмечен как «Просмотрено».", "error", "movieAdd");
+      return false;
+    }
+
+    const entryKey = existing?.entryKey || getLibraryEntryKey({ tmdbId, movieId });
+    if (!entryKey) return false;
+
+    const docRef = doc(db, "users", currentUser.uid, "library", entryKey);
+
+    try {
+      if (status === "none") {
+        await deleteDoc(docRef);
+        showToast("Удалено из вашего списка.", "success", "delete");
+        return true;
+      }
+
+      const clubWatchedDate = clubMatch && clubMatch.status !== "planned"
+        ? String(clubMatch.watchedOn || "").trim()
+        : "";
+      const payload = buildLibraryEntryPayload({
+        tmdbMovie,
+        clubMovie: clubMatch || clubMovie,
+        status,
+        watchedAt: status === "watched" ? (clubWatchedDate || existing?.watchedAt || getTodayInputValue()) : ""
+      });
+      if (!payload) {
+        showToast("Не удалось сохранить фильм в список.", "error", "movieAdd");
+        return false;
+      }
+
+      await setDoc(docRef, {
+        ...payload,
+        entryKey,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      const label = status === "watched" ? "Просмотрено" : "К просмотру";
+      showToast(`«${payload.title}» → ${label}.`, "success", "movieAdd");
+      return true;
+    } catch (error) {
+      const message = getReadableError(error);
+      if (message.includes("Firestore rules")) {
+        showToast("Обновите правила Firestore (файл firestore.rules) для личных списков.", "error", "movieAdd");
+      } else {
+        showToast(message, "error", "movieAdd");
+      }
+      return false;
+    }
+  }, [currentUser?.uid, getPersonalLibraryEntry, movies, showToast]);
+
+  const syncRatedMovieToLibrary = useCallback(async (movie) => {
+    if (!currentUser?.uid || !movie || movie.status === "planned") return;
+    const payload = buildLibraryEntryPayload({
+      clubMovie: movie,
+      status: "watched",
+      watchedAt: movie.watchedOn || getTodayInputValue()
+    });
+    if (!payload) return;
+    try {
+      await setDoc(doc(db, "users", currentUser.uid, "library", payload.entryKey), {
+        ...payload,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch {
+      // Best-effort sync; unified library still derives watched status from club ratings
+    }
+  }, [currentUser?.uid]);
+
+  const subscribeUserLibrary = useCallback((uid, onChange) => {
+    if (!uid) {
+      onChange([]);
+      return () => {};
+    }
+    const colRef = collection(db, "users", uid, "library");
+    return onSnapshot(
+      colRef,
+      (snapshot) => {
+        const items = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data() || {};
+          return {
+            entryKey: data.entryKey || docSnap.id,
+            tmdbId: String(data.tmdbId || ""),
+            movieId: String(data.movieId || ""),
+            title: String(data.title || ""),
+            originalTitle: String(data.originalTitle || ""),
+            year: String(data.year || ""),
+            genre: String(data.genre || ""),
+            runtime: String(data.runtime || ""),
+            director: String(data.director || ""),
+            poster: String(data.poster || ""),
+            notes: String(data.notes || ""),
+            status: data.status === "watched" ? "watched" : "planned",
+            watchedAt: String(data.watchedAt || ""),
+            updatedAt: data.updatedAt || null
+          };
+        });
+        onChange(items);
+      },
+      () => {
+        onChange([]);
+      }
+    );
+  }, []);
+
   // Auth listener
   useEffect(() => {
     void loadTmdbSettings();
@@ -478,7 +686,7 @@ export function AppProvider({ children }) {
   }, [showToast]);
 
   const setActiveTab = useCallback((tab) => {
-    const nextTab = tab === "planned" || tab === "watched" ? tab : "home";
+    const nextTab = tab === "planned" || tab === "watched" || tab === "ratings" ? tab : "home";
     setAddMovieState({ open: false, stage: "form" });
     setActiveTabState(nextTab);
     setCurrentPage(1);
@@ -586,6 +794,9 @@ export function AppProvider({ children }) {
           });
         });
         await batch.commit();
+        if (currentUser?.uid && ratingsMap.has(currentUser.uid) && payload.status === "watched") {
+          void syncRatedMovieToLibrary({ ...payload, id: targetId });
+        }
       }
 
       const successText = mode === "edit"
@@ -597,7 +808,7 @@ export function AppProvider({ children }) {
       showToast(getReadableError(error), "error", toastIcon);
       return false;
     }
-  }, [currentUser, movies, showToast, users]);
+  }, [currentUser, movies, showToast, syncRatedMovieToLibrary, users]);
 
   const deleteMovie = useCallback(async (movieId) => {
     const movie = movies.find((m) => m.id === movieId);
@@ -764,13 +975,16 @@ export function AppProvider({ children }) {
         value,
         updatedAt: serverTimestamp()
       }, { merge: true });
+      if (movie.status !== "planned") {
+        void syncRatedMovieToLibrary(movie);
+      }
       showToast(`Оценка для фильма «${movie.title}» сохранена.`, "success", "rating");
       return true;
     } catch (error) {
       showToast(getReadableError(error), "error", "rating");
       return false;
     }
-  }, [currentUser, movies, showToast, users]);
+  }, [currentUser, movies, showToast, syncRatedMovieToLibrary, users]);
 
   const deleteRating = useCallback(async (movieId, userId) => {
     if (!isAdmin) return;
@@ -797,7 +1011,7 @@ export function AppProvider({ children }) {
     const text = String(rawText || "").trim();
     if (!movie) return false;
     if (!text) {
-      showToast("Напишите текст отзыва.", "error", "info");
+      showToast("Напишите текст комментария.", "error", "info");
       return false;
     }
     const targetUser = users.find((u) => u.id === currentUser.uid);
@@ -813,7 +1027,7 @@ export function AppProvider({ children }) {
         review: text,
         reviewUpdatedAt: serverTimestamp()
       }, { merge: true });
-      showToast(`Отзыв для фильма «${movie.title}» сохранён.`, "success", "success");
+      showToast(`Комментарий для фильма «${movie.title}» сохранён.`, "success", "success");
       return true;
     } catch (error) {
       showToast(getReadableError(error), "error", "info");
@@ -835,7 +1049,7 @@ export function AppProvider({ children }) {
       } else {
         await deleteDoc(doc(db, "movies", movieId, "ratings", userId));
       }
-      showToast("Отзыв удалён.", "success", "delete");
+      showToast("Комментарий удалён.", "success", "delete");
       return true;
     } catch (error) {
       showToast(getReadableError(error), "error", "delete");
@@ -940,6 +1154,10 @@ export function AppProvider({ children }) {
     authReady,
     users,
     movies,
+    myLibrary,
+    getPersonalLibraryEntry,
+    setPersonalLibraryStatus,
+    subscribeUserLibrary,
     tmdbSettings,
     setTmdbSettings,
     updateTmdbSettings,
@@ -1004,7 +1222,7 @@ export function AppProvider({ children }) {
     saveProfile,
     exportMoviesJson
   }), [
-    currentUser, currentRole, isAdmin, authReady, users, movies, tmdbSettings, updateTmdbSettings,
+    currentUser, currentRole, isAdmin, authReady, users, movies, myLibrary, getPersonalLibraryEntry, setPersonalLibraryStatus, subscribeUserLibrary, tmdbSettings, updateTmdbSettings,
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
     resetFilters, toast, showToast, clearToast, authOpen, addMovieState, ratingMovieId,
     selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, selectedTmdbMovieId, openTmdbMoviePage, closeTmdbMoviePage, searchRoute, searchPageOpen, searchPageQuery, openSearchPage, updateSearchRoute, closeSearchPage, filterOpen, commandSearchOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,

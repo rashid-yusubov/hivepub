@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Film, Home, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, User, X } from "lucide-react";
+import { Bookmark, Film, Home, LogIn, LogOut, Menu, Monitor, Moon, Search, Settings, Star, Sun, User, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getUserLabel } from "../lib/utils";
 import { UserAvatar } from "./UserAvatar";
@@ -10,6 +10,7 @@ export function Sidebar() {
   const {
     currentUser,
     movies,
+    myLibrary,
     activeTab,
     setActiveTab,
     setAuthOpen,
@@ -56,7 +57,9 @@ export function Sidebar() {
   }, []);
 
   const plannedCount = movies.filter((m) => m.status === "planned").length;
-  const watchedCount = movies.length - plannedCount;
+  const watchedCount = currentUser
+    ? myLibrary.filter((entry) => entry.status === "watched").length
+    : 0;
 
   const handleTabSelect = (tab) => {
     setAddMovieState({ open: false, stage: "form" });
@@ -163,6 +166,17 @@ export function Sidebar() {
                 >
                   <Home size={18} className="sidebar-item-icon" aria-hidden="true" />
                   <span className="sidebar-item-label">Главная</span>
+                </button>
+                <button
+                  className={`sidebar-item${!searchPageOpen && activeTab === "ratings" ? " is-active" : ""}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={!searchPageOpen && activeTab === "ratings"}
+                  title="Оценки"
+                  onClick={() => handleTabSelect("ratings")}
+                >
+                  <Star size={18} className="sidebar-item-icon" aria-hidden="true" />
+                  <span className="sidebar-item-label">Оценки</span>
                 </button>
                 <button
                   className={`sidebar-item${!searchPageOpen && activeTab === "watched" ? " is-active" : ""}`}

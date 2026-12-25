@@ -18,7 +18,8 @@ export function TmdbMoviePreviewDialog({
 }) {
   const {
     tmdbSettings,
-    setTmdbSettings
+    setTmdbSettings,
+    openTmdbMoviePage
   } = useApp();
 
   const [details, setDetails] = useState(null);
@@ -132,19 +133,21 @@ export function TmdbMoviePreviewDialog({
                     }}
                   />
 
-                  {clubMovie ? (
-                    <button
-                      type="button"
-                      className="movie-action-pill"
-                      onClick={() => {
-                        onClose?.();
+                  <button
+                    type="button"
+                    className="movie-action-pill"
+                    onClick={() => {
+                      onClose?.();
+                      if (clubMovie) {
                         onOpenClub?.(clubMovie.id);
-                      }}
-                    >
-                      <span>Открыть</span>
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </button>
-                  ) : null}
+                      } else {
+                        openTmdbMoviePage(movie.id);
+                      }
+                    }}
+                  >
+                    <span>Страница фильма</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
 
                   {trailer ? (
                     <button

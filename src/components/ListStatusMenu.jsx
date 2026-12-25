@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Loader2, Plus } from "lucide-react";
+import { Bookmark, BookmarkX, Check, ChevronDown, Eye, Loader2, Plus } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMovieDetails } from "../lib/tmdb";
-import { getTodayInputValue } from "../lib/utils";
 
 const STATUS_META = {
-  none: { label: "Не в списке", tone: "none" },
-  planned: { label: "К просмотру", tone: "planned" },
-  watched: { label: "Просмотрено", tone: "watched" }
+  none: { label: "Не в списке", Icon: BookmarkX },
+  planned: { label: "К просмотру", Icon: Bookmark },
+  watched: { label: "Просмотрено", Icon: Eye }
 };
 
 export function ListStatusMenu({
@@ -20,31 +19,28 @@ export function ListStatusMenu({
 }) {
   const {
     currentUser,
-    isAdmin,
     tmdbSettings,
     setTmdbSettings,
-    saveMovie,
-    markMovieWatched,
-    deleteMovie,
+    getPersonalLibraryEntry,
+    setPersonalLibraryStatus,
     setAuthOpen,
     showToast
   } = useApp();
 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 220, placeAbove: false });
+  const [pos, setPos] = useState({ top: 0, left: 0, width: 216, placeAbove: false });
   const [isMobile, setIsMobile] = useState(() => (typeof window !== "undefined" ? window.innerWidth <= 640 : false));
 
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
-  const currentStatus = clubMovie
-    ? (clubMovie.status === "planned" ? "planned" : "watched")
+  const tmdbId = String(tmdbMovie?.tmdbId || tmdbMovie?.id || clubMovie?.tmdbId || "").trim();
+  const movieId = String(clubMovie?.id || "").trim();
+  const personalEntry = currentUser ? getPersonalLibraryEntry({ tmdbId, movieId }) : null;
+  const currentStatus = personalEntry
+    ? (personalEntry.status === "watched" ? "watched" : "planned")
     : "none";
-
-  const canDelete = Boolean(
-    clubMovie && (isAdmin || (clubMovie.status === "planned" && currentUser && clubMovie.createdBy === currentUser.uid))
-  );
 
   useEffect(() => {
     if (!open) return undefined;
@@ -58,7 +54,7 @@ export function ListStatusMenu({
     if (!open || isMobile || !triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const menuWidth = 216;
-    const estimatedHeight = 168;
+    const estimatedHeight = 160;
     const spaceBelow = window.innerHeight - rect.bottom;
     const placeAbove = spaceBelow < estimatedHeight + 12 && rect.top > estimatedHeight + 12;
 
@@ -125,70 +121,29 @@ export function ListStatusMenu({
     }
     if (targetStatus === currentStatus || busy) return;
 
-    if (targetStatus === "none") {
-      if (!clubMovie || !canDelete) return;
-      setBusy(true);
-      try {
-        await deleteMovie(clubMovie.id);
-        onStatusSuccess?.("none", clubMovie.title);
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-
-    if (targetStatus === "watched" && !isAdmin) return;
-
     setBusy(true);
     try {
-      if (clubMovie) {
-        if (targetStatus === "watched") {
-          await markMovieWatched(clubMovie.id);
-          onStatusSuccess?.("watched", clubMovie.title);
-        } else {
-          const ok = await saveMovie({
-            mode: "edit",
-            movieId: clubMovie.id,
-            data: { ...clubMovie, status: "planned", watchedOn: "" }
-          });
-          if (ok) onStatusSuccess?.("planned", clubMovie.title);
+      let enrichedTmdb = tmdbMovie;
+      if (targetStatus !== "none" && tmdbMovie?.id && (!tmdbMovie.genre || !tmdbMovie.runtime)) {
+        try {
+          const onProxy = (usedProxy) => setTmdbSettings((prev) => ({ ...prev, tmdbLastProxyUsed: usedProxy }));
+          const fetched = await fetchTmdbMovieDetails(tmdbMovie.id, tmdbSettings, onProxy);
+          if (fetched) enrichedTmdb = { ...tmdbMovie, ...fetched };
+        } catch {
+          // Proceed with basic metadata if TMDB enrichment fails
         }
-        return;
       }
 
-      if (!tmdbMovie?.id) return;
-      let details = tmdbMovie;
-      if (!tmdbMovie.genre || !tmdbMovie.director) {
-        const onProxy = (usedProxy) => setTmdbSettings((prev) => ({ ...prev, tmdbLastProxyUsed: usedProxy }));
-        const fetched = await fetchTmdbMovieDetails(tmdbMovie.id, tmdbSettings, onProxy);
-        if (!fetched) {
-          showToast("Не удалось получить данные фильма.", "error", "movieAdd");
-          return;
-        }
-        details = fetched;
-      }
-
-      const ok = await saveMovie({
-        mode: "create",
-        data: {
-          tmdbId: details.tmdbId || String(tmdbMovie.id),
-          title: details.title,
-          originalTitle: details.originalTitle || "",
-          year: details.year || "",
-          runtime: details.runtime || "",
-          director: details.director || "",
-          genre: details.genre || "",
-          notes: details.notes || "",
-          poster: details.poster || "",
-          status: targetStatus,
-          watchedOn: targetStatus === "watched" ? getTodayInputValue() : ""
-        }
+      const ok = await setPersonalLibraryStatus({
+        tmdbMovie: enrichedTmdb,
+        clubMovie,
+        status: targetStatus
       });
       if (ok) {
-        onStatusSuccess?.(targetStatus, details.title || tmdbMovie.title);
+        onStatusSuccess?.(targetStatus, enrichedTmdb?.title || clubMovie?.title || "");
       }
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Не удалось обновить статус.", "error", "movieAdd");
+      showToast(error instanceof Error ? error.message : "Не удалось обновить список.", "error", "movieAdd");
     } finally {
       setBusy(false);
     }
@@ -198,26 +153,9 @@ export function ListStatusMenu({
   const portalTarget = triggerRef.current?.closest("dialog") || document.body;
 
   const options = [
-    {
-      id: "none",
-      label: "Не в списке",
-      tone: "none",
-      disabled: currentStatus !== "none" && !canDelete
-    },
-    {
-      id: "planned",
-      label: "К просмотру",
-      tone: "planned",
-      disabled: currentStatus === "watched" && !isAdmin
-    },
-    ...(isAdmin || currentStatus === "watched"
-      ? [{
-          id: "watched",
-          label: "Просмотрено",
-          tone: "watched",
-          disabled: !isAdmin
-        }]
-      : [])
+    { id: "none", label: "Не в списке", Icon: BookmarkX },
+    { id: "planned", label: "К просмотру", Icon: Bookmark },
+    { id: "watched", label: "Просмотрено", Icon: Eye }
   ];
 
   const triggerClass = variant === "icon"
@@ -243,6 +181,7 @@ export function ListStatusMenu({
       {isMobile ? <span className="list-status-handle" aria-hidden="true" /> : null}
       {options.map((opt, idx) => {
         const isActive = opt.id === currentStatus;
+        const OptionIcon = opt.Icon;
         return (
           <div key={opt.id}>
             {idx === 1 ? <div className="list-status-divider" role="separator" /> : null}
@@ -250,13 +189,12 @@ export function ListStatusMenu({
               type="button"
               role="menuitemradio"
               aria-checked={isActive}
-              disabled={opt.disabled}
               className={`list-status-option${isActive ? " is-active" : ""}`}
               onClick={() => void applyStatus(opt.id)}
             >
-              <span className={`list-status-dot tone-${opt.tone}`} aria-hidden="true" />
+              <OptionIcon size={16} className="list-status-option-icon" aria-hidden="true" />
               <span className="list-status-option-label">{opt.label}</span>
-              {isActive ? <Check size={16} className="list-status-check" aria-hidden="true" /> : null}
+              {isActive ? <Check size={15} className="list-status-check" aria-hidden="true" /> : null}
             </button>
           </div>
         );
@@ -272,7 +210,7 @@ export function ListStatusMenu({
         className={triggerClass}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={currentStatus === "none" ? "В список" : `Статус: ${statusInfo.label}`}
+        aria-label={currentStatus === "none" ? "В список" : `В списке: ${statusInfo.label}`}
         title={currentStatus === "none" ? "В список" : statusInfo.label}
         disabled={busy}
         onClick={handleToggle}
@@ -283,7 +221,7 @@ export function ListStatusMenu({
           currentStatus === "none" ? (
             <Plus size={15} aria-hidden="true" />
           ) : (
-            <span className={`list-status-dot tone-${statusInfo.tone}`} aria-hidden="true" />
+            <Check size={14} aria-hidden="true" />
           )
         ) : currentStatus === "none" ? (
           <>
@@ -292,7 +230,7 @@ export function ListStatusMenu({
           </>
         ) : (
           <>
-            <span className={`list-status-dot tone-${statusInfo.tone}`} aria-hidden="true" />
+            <statusInfo.Icon size={variant === "list" ? 14 : 15} aria-hidden="true" />
             <span>{statusInfo.label}</span>
             <ChevronDown size={13} aria-hidden="true" />
           </>

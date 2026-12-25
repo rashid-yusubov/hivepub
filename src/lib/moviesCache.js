@@ -32,12 +32,14 @@ export function parseTmdbMovieIdFromHash() {
 export function parseTabFromHash() {
   if (typeof window === "undefined") return "home";
   const hash = window.location.hash || "";
+  if (hash === "#/ratings" || hash === "#/ratings/") return "ratings";
   if (hash === "#/watched" || hash === "#/watched/") return "watched";
   if (hash === "#/planned" || hash === "#/planned/") return "planned";
   return "home";
 }
 
 export function buildTabHash(tab) {
+  if (tab === "ratings") return "#/ratings";
   if (tab === "watched") return "#/watched";
   if (tab === "planned") return "#/planned";
   return "#/";

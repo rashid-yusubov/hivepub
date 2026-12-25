@@ -1551,35 +1551,11 @@ button.sidebar-search-kbd:focus-visible,
 }
 
 /* ── List Status Menu (Popover & Mobile Bottom Sheet) ─ */
-.list-status-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.list-status-dot.tone-none    { background: #8e8e93; }
-.list-status-dot.tone-planned { background: #b58cff; }
-.list-status-dot.tone-watched { background: #4ade80; }
-
 .list-status-trigger,
 .list-status-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-
-.list-status-trigger.is-status-planned,
-.list-status-btn.is-status-planned {
-  border-color: rgba(181, 140, 255, 0.34);
-  background: rgba(181, 140, 255, 0.12);
-}
-
-.list-status-trigger.is-status-watched,
-.list-status-btn.is-status-watched {
-  border-color: rgba(74, 222, 128, 0.32);
-  background: rgba(74, 222, 128, 0.11);
 }
 
 .search-poster-quick-add.is-status-planned,
@@ -1591,18 +1567,20 @@ button.sidebar-search-kbd:focus-visible,
 .list-status-popover {
   position: fixed;
   z-index: 600;
+  display: grid;
+  gap: 4px;
   padding: 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  background: rgba(26, 26, 30, 0.94);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  animation: list-status-pop 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: var(--radius-lg);
+  background: rgba(22, 22, 26, 0.72);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: list-status-pop 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes list-status-pop {
-  from { opacity: 0; scale: 0.96; }
+  from { opacity: 0; scale: 0.97; }
   to   { opacity: 1; scale: 1; }
 }
 
@@ -1620,10 +1598,14 @@ button.sidebar-search-kbd:focus-visible,
 
 .list-status-sheet {
   width: 100%;
-  padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 4px;
+  padding: 10px 10px calc(18px + env(safe-area-inset-bottom));
   border-radius: 20px 20px 0 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background: #1c1c20;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(22, 22, 26, 0.88);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
   box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.5);
   animation: list-status-slide-up 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -1637,14 +1619,14 @@ button.sidebar-search-kbd:focus-visible,
   display: block;
   width: 40px;
   height: 4px;
-  margin: 0 auto 12px;
+  margin: 0 auto 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
 }
 
 .list-status-divider {
   height: 1px;
-  margin: 6px 8px;
+  margin: 4px 6px;
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -1652,29 +1634,41 @@ button.sidebar-search-kbd:focus-visible,
   appearance: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 42px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .list-status-sheet .list-status-option {
-  min-height: 48px;
-  font-size: 0.98rem;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 0.94rem;
+}
+
+.list-status-option-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: color 120ms ease;
 }
 
 .list-status-option:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.list-status-option:hover:not(:disabled) .list-status-option-icon,
+.list-status-option.is-active .list-status-option-icon {
+  color: var(--text);
 }
 
 .list-status-option:disabled {
@@ -1683,7 +1677,7 @@ button.sidebar-search-kbd:focus-visible,
 }
 
 .list-status-option.is-active {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
   font-weight: 600;
 }
 
@@ -1697,14 +1691,18 @@ button.sidebar-search-kbd:focus-visible,
 }
 
 :root[data-theme="light"] .list-status-popover {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: var(--line);
-  box-shadow: 0 20px 52px rgba(17, 24, 39, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-color: rgba(17, 24, 39, 0.12);
+  box-shadow: 0 18px 44px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 :root[data-theme="light"] .list-status-sheet {
-  background: #ffffff;
-  border-top-color: var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-top-color: rgba(17, 24, 39, 0.12);
 }
 
 :root[data-theme="light"] .list-status-handle {
@@ -1712,7 +1710,7 @@ button.sidebar-search-kbd:focus-visible,
 }
 
 :root[data-theme="light"] .list-status-divider {
-  background: var(--line);
+  background: rgba(17, 24, 39, 0.08);
 }
 
 :root[data-theme="light"] .list-status-option:hover:not(:disabled) {
@@ -1720,19 +1718,7 @@ button.sidebar-search-kbd:focus-visible,
 }
 
 :root[data-theme="light"] .list-status-option.is-active {
-  background: rgba(17, 24, 39, 0.05);
-}
-
-:root[data-theme="light"] .list-status-trigger.is-status-planned,
-:root[data-theme="light"] .list-status-btn.is-status-planned {
-  border-color: rgba(124, 58, 237, 0.3);
-  background: rgba(124, 58, 237, 0.08);
-}
-
-:root[data-theme="light"] .list-status-trigger.is-status-watched,
-:root[data-theme="light"] .list-status-btn.is-status-watched {
-  border-color: rgba(22, 163, 74, 0.3);
-  background: rgba(22, 163, 74, 0.08);
+  background: rgba(17, 24, 39, 0.06);
 }
 
 :root[data-theme="light"] .list-status-option:focus-visible {

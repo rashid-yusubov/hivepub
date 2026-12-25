@@ -38,6 +38,7 @@ export function MovieList() {
     currentUser,
     users,
     movies,
+    myLibrary,
     activeTab,
     setActiveTab,
     searchQuery,
@@ -48,7 +49,9 @@ export function MovieList() {
     currentPage,
     setCurrentPage,
     pageSize,
+    openSearchPage,
     setCommandSearchOpen,
+    setAuthOpen,
     setFilterOpen
   } = useApp();
 
@@ -77,18 +80,71 @@ export function MovieList() {
     ? "added"
     : filterState.sortBy;
 
+  const personalMovies = useMemo(() => {
+    if (!currentUser) return [];
+    const clubById = new Map();
+    const clubByTmdb = new Map();
+    for (const m of movies) {
+      if (m.id) clubById.set(String(m.id), m);
+      if (m.tmdbId) clubByTmdb.set(String(m.tmdbId), m);
+    }
+
+    return myLibrary.map((entry) => {
+      const clubMatch = (entry.movieId && clubById.get(String(entry.movieId)))
+        || (entry.tmdbId && clubByTmdb.get(String(entry.tmdbId)))
+        || null;
+      const myRating = Number(entry.myRating || (clubMatch ? clubMatch.userRatings?.[currentUser.uid]?.value : 0) || 0);
+
+      if (clubMatch) {
+        return {
+          ...clubMatch,
+          entryKey: entry.entryKey,
+          status: entry.status === "watched" ? "watched" : "planned",
+          watchedOn: entry.status === "watched" ? (entry.watchedAt || clubMatch.watchedOn || "") : "",
+          myRating,
+          isClubMovie: true,
+          clubMovie: clubMatch
+        };
+      }
+
+      return {
+        id: entry.entryKey,
+        entryKey: entry.entryKey,
+        tmdbId: entry.tmdbId || "",
+        title: entry.title || "",
+        originalTitle: entry.originalTitle || "",
+        year: entry.year || "",
+        genre: entry.genre || "",
+        runtime: entry.runtime || "",
+        director: entry.director || "",
+        poster: entry.poster || "",
+        notes: entry.notes || "",
+        status: entry.status === "watched" ? "watched" : "planned",
+        watchedOn: entry.status === "watched" ? (entry.watchedAt || "") : "",
+        myRating,
+        isClubMovie: false,
+        clubMovie: null,
+        updatedAtMs: Number(entry.updatedAtMs || 0)
+      };
+    });
+  }, [currentUser, movies, myLibrary]);
+
+  const sharedPlannedMovies = useMemo(
+    () => movies.filter((m) => m.status === "planned"),
+    [movies]
+  );
+
   const watchedCount = useMemo(
-    () => movies.filter((m) => m.status !== "planned").length,
-    [movies]
+    () => personalMovies.filter((m) => m.status !== "planned").length,
+    [personalMovies]
   );
-  const plannedCount = useMemo(
-    () => movies.filter((m) => m.status === "planned").length,
-    [movies]
-  );
+  const plannedCount = sharedPlannedMovies.length;
   const tabTotalCount = isPlannedTab ? plannedCount : watchedCount;
 
   const filteredMovies = useMemo(() => {
-    const tabMovies = movies.filter((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"));
+    const tabMovies = isPlannedTab
+      ? sharedPlannedMovies
+      : personalMovies.filter((m) => m.status !== "planned");
     const search = searchQuery.trim().toLowerCase();
     const from = filterState.yearFrom ? Number(filterState.yearFrom) : null;
     const to = filterState.yearTo ? Number(filterState.yearTo) : null;
@@ -100,9 +156,9 @@ export function MovieList() {
           return false;
         }
         if (!search) return true;
-        const proposerUser = movie.createdBy ? users.find((u) => u.id === movie.createdBy) : null;
-        const proposerLabel = proposerUser ? getUserLabel(proposerUser) : movie.createdByLabel;
-        const haystack = `${movie.title} ${movie.genre || ""} ${movie.notes || ""} ${proposerLabel || ""}`.toLowerCase();
+        const proposerUser = isPlannedTab && movie.createdBy ? users.find((u) => u.id === movie.createdBy) : null;
+        const proposerLabel = isPlannedTab ? (proposerUser ? getUserLabel(proposerUser) : movie.createdByLabel) : "";
+        const haystack = `${movie.title} ${movie.originalTitle || ""} ${movie.genre || ""} ${movie.notes || ""} ${proposerLabel || ""}`.toLowerCase();
         return haystack.includes(search);
       })
       .filter((movie) => {
@@ -126,7 +182,7 @@ export function MovieList() {
       })
       .sort((a, b) => {
         if (effectiveSortBy === "rating") {
-          return (getAverageRating(b) - getAverageRating(a)) * direction;
+          return ((Number(b.myRating || 0) || getAverageRating(b)) - (Number(a.myRating || 0) || getAverageRating(a))) * direction;
         }
         if (effectiveSortBy === "title") {
           return a.title.localeCompare(b.title, "ru") * direction;
@@ -138,13 +194,13 @@ export function MovieList() {
           return (Number(b.runtime || 0) - Number(a.runtime || 0)) * direction;
         }
         if (effectiveSortBy === "added") {
-          const diff = getCreatedAtMs(b) - getCreatedAtMs(a);
+          const diff = (Number(b.updatedAtMs) || getCreatedAtMs(b)) - (Number(a.updatedAtMs) || getCreatedAtMs(a));
           if (diff !== 0) return diff * direction;
           return String(a.title || "").localeCompare(String(b.title || ""), "ru") * direction;
         }
         return compareValues(a.watchedOn || "", b.watchedOn || "") * direction;
       });
-  }, [movies, isPlannedTab, currentUser, proposerFilter, searchQuery, filterState, effectiveSortBy, users]);
+  }, [sharedPlannedMovies, personalMovies, isPlannedTab, currentUser, proposerFilter, users, searchQuery, filterState, effectiveSortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMovies.length / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
@@ -264,9 +320,6 @@ export function MovieList() {
               <h1 id="collection-title" className="library-title">
                 {isPlannedTab ? "К просмотру" : "Просмотренные"}
               </h1>
-              <span className="library-count" aria-label={`Всего фильмов: ${filteredMovies.length}`}>
-                {filteredMovies.length}
-              </span>
             </div>
 
             {currentUser && isPlannedTab ? (
@@ -462,7 +515,18 @@ export function MovieList() {
         <p role="status" className="visually-hidden">{statusMessage}</p>
 
         <div id="movie-list" className={viewMode === "grid" ? "library-grid" : "library-list"}>
-          {!pagedMovies.length ? (
+          {!isPlannedTab && !currentUser ? (
+            <div className="library-empty">
+              <div className="library-empty-icon" aria-hidden="true">
+                <Film size={24} />
+              </div>
+              <h2>Войдите в аккаунт</h2>
+              <p>Ваш личный список «Просмотренные» доступен после авторизации.</p>
+              <button type="button" className="library-add-btn" onClick={() => setAuthOpen(true)}>
+                <span>Войти</span>
+              </button>
+            </div>
+          ) : !pagedMovies.length ? (
             <div className="library-empty">
               <div className="library-empty-icon" aria-hidden="true">
                 <Film size={24} />
@@ -477,21 +541,33 @@ export function MovieList() {
                   ? "Попробуйте ослабить фильтры или изменить поисковый запрос."
                   : (isPlannedTab
                     ? "Предложите первый фильм, который хотите посмотреть вместе."
-                    : "Отметьте первый просмотренный фильм в списке.")}
+                    : "Отмечайте просмотренные фильмы через «+ В список» или оценивайте фильмы клуба.")}
               </p>
               {tabTotalCount > 0 && activeChips.length > 0 ? (
                 <button type="button" className="library-control-btn" onClick={handleResetAll}>
                   Сбросить фильтры
                 </button>
-              ) : currentUser && isPlannedTab ? (
+              ) : isPlannedTab && currentUser ? (
                 <button type="button" className="library-add-btn" onClick={() => setCommandSearchOpen(true)}>
                   <Plus size={16} aria-hidden="true" />
                   <span>Предложить фильм</span>
                 </button>
+              ) : !isPlannedTab ? (
+                <button type="button" className="library-add-btn" onClick={() => openSearchPage()}>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Открыть поиск</span>
+                </button>
               ) : null}
             </div>
           ) : (
-            pagedMovies.map((movie) => <MovieCard key={movie.id} movie={movie} viewMode={viewMode} />)
+            pagedMovies.map((movie) => (
+              <MovieCard
+                key={movie.entryKey || movie.id}
+                movie={movie}
+                viewMode={viewMode}
+                personalOnly={!isPlannedTab}
+              />
+            ))
           )}
         </div>
 

@@ -57,10 +57,10 @@ export function MovieReviewsSection({
   };
 
   return (
-    <section className="movie-clean-section movie-reviews-section" aria-label="Отзывы участников">
+    <section className="movie-clean-section movie-reviews-section" aria-label="Комментарии участников">
       <div className="movie-reviews-head">
         <div className="movie-section-head">
-          <h2 className="movie-section-title">Отзывы участников</h2>
+          <h2 className="movie-section-title">Комментарии участников</h2>
           <span className="movie-section-count">{reviewEntries.length}</span>
         </div>
         {!composerOpen ? (
@@ -70,7 +70,7 @@ export function MovieReviewsSection({
             onClick={() => openComposer(ownReview?.text || "")}
           >
             {ownReview ? <Pencil size={14} aria-hidden="true" /> : <MessageSquare size={14} aria-hidden="true" />}
-            <span>{ownReview ? "Изменить отзыв" : "Написать отзыв"}</span>
+            <span>{ownReview ? "Изменить комментарий" : "Написать комментарий"}</span>
           </button>
         ) : null}
       </div>
@@ -112,7 +112,7 @@ export function MovieReviewsSection({
       ) : null}
 
       {!reviewEntries.length && !composerOpen ? (
-        <p className="panel-hint">Отзывов пока нет. Будьте первым, кто поделится мнением!</p>
+        <p className="panel-hint">Комментариев пока нет. Будьте первым, кто оставит комментарий!</p>
       ) : reviewEntries.length ? (
         <div className="movie-reviews-list">
           {reviewEntries.map((item) => {
@@ -155,8 +155,8 @@ export function MovieReviewsSection({
                       <button
                         type="button"
                         className="movie-review-icon-btn"
-                        title="Редактировать отзыв"
-                        aria-label="Редактировать отзыв"
+                        title="Редактировать комментарий"
+                        aria-label="Редактировать комментарий"
                         onClick={() => openComposer(item.text)}
                       >
                         <Pencil size={14} />
@@ -166,8 +166,8 @@ export function MovieReviewsSection({
                       <button
                         type="button"
                         className="movie-review-icon-btn is-danger"
-                        title="Удалить отзыв"
-                        aria-label={`Удалить отзыв пользователя ${label}`}
+                        title="Удалить комментарий"
+                        aria-label={`Удалить комментарий пользователя ${label}`}
                         onClick={() => void onDeleteReview(movie.id, item.userId)}
                       >
                         <Trash2 size={14} />

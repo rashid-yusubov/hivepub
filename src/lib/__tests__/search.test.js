@@ -77,6 +77,7 @@ describe("hash routing helpers", () => {
     expect(parseTabFromHash()).toBe("home");
     expect(parseTmdbMovieIdFromHash()).toBeNull();
     expect(buildTabHash("home")).toBe("#/");
+    expect(buildTabHash("ratings")).toBe("#/ratings");
     expect(buildTabHash("watched")).toBe("#/watched");
     expect(buildTabHash("planned")).toBe("#/planned");
     expect(parseSearchRouteFromHash()).toEqual({

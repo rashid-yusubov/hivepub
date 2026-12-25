@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Film, Home, Search, User } from "lucide-react";
+import { Home, Search, Star, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { UserAvatar } from "./UserAvatar";
 
@@ -30,14 +30,14 @@ export function MobileBottomNav() {
   const onMainCanvas = !selectedMovieId && !selectedPersonId && !selectedTmdbMovieId && !selectedProfileId && !searchPageOpen && !addMovieState.open && !commandSearchOpen;
   const isHomeActive = onMainCanvas && activeTab === "home";
   const isSearchActive = !commandSearchOpen && Boolean(searchPageOpen);
-  const isLibraryActive = onMainCanvas && (activeTab === "watched" || activeTab === "planned");
+  const isRatingsActive = onMainCanvas && activeTab === "ratings";
   const isProfileActive = !commandSearchOpen && Boolean(selectedProfileId);
 
   const routeActiveIndex = isHomeActive
     ? 0
     : isSearchActive
       ? 1
-      : isLibraryActive
+      : isRatingsActive
         ? 2
         : isProfileActive
           ? 3
@@ -60,7 +60,7 @@ export function MobileBottomNav() {
       setAddMovieState({ open: false, stage: "form" });
       openSearchPage();
     } else if (index === 2) {
-      navigateTab(activeTab === "planned" ? "planned" : "watched");
+      navigateTab("ratings");
     } else if (index === 3) {
       setCommandSearchOpen(false);
       setAddMovieState({ open: false, stage: "form" });
@@ -191,11 +191,11 @@ export function MobileBottomNav() {
       <button
         type="button"
         className={`mobile-nav-item${displayedIndex === 2 ? " is-active" : ""}`}
-        aria-current={isLibraryActive ? "page" : undefined}
+        aria-current={isRatingsActive ? "page" : undefined}
         onClick={() => handleNavButtonClick(2)}
       >
-        <Film size={20} strokeWidth={displayedIndex === 2 ? 2.3 : 1.9} aria-hidden="true" />
-        <span>Библиотека</span>
+        <Star size={20} strokeWidth={displayedIndex === 2 ? 2.3 : 1.9} aria-hidden="true" />
+        <span>Оценки</span>
       </button>
 
       <button

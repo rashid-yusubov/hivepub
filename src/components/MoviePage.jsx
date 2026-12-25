@@ -14,6 +14,7 @@ import {
   readImageFileAsDataUrl
 } from "../lib/utils";
 import { TrailerDialog } from "./TrailerDialog";
+import { ListStatusMenu } from "./ListStatusMenu";
 import { CastCard } from "./movie/CastCard";
 import { MovieRatingsSection } from "./movie/MovieRatingsSection";
 import { MovieReviewsSection } from "./movie/MovieReviewsSection";
@@ -534,6 +535,11 @@ export function MoviePage() {
                     ) : null}
 
                     <div className="movie-mobile-tiles">
+                      <ListStatusMenu
+                        clubMovie={movie}
+                        variant="pill"
+                        className="movie-mobile-tile movie-mobile-list-tile"
+                      />
                       {!planned ? (
                         <button
                           type="button"
@@ -565,7 +571,7 @@ export function MoviePage() {
                         }}
                       >
                         <MessageSquare size={19} aria-hidden="true" />
-                        <span>{reviewCount > 0 ? `${reviewCount}` : "Отзывы"}</span>
+                        <span>{reviewCount > 0 ? `${reviewCount}` : "Комментарии"}</span>
                       </button>
                       {movie.tmdbId ? (
                         <a
@@ -599,6 +605,7 @@ export function MoviePage() {
                   </div>
 
                   <div className="movie-hero-actions">
+                    <ListStatusMenu clubMovie={movie} variant="pill" />
                     {planned && isAdmin ? (
                       <button
                         className="movie-action-pill movie-action-pill-primary"

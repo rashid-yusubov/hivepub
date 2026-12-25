@@ -156,7 +156,12 @@ function CompactMovieRow({
           {year ? <span className="library-list-year">{year}</span> : null}
         </div>
 
-        {meta ? <p className="library-list-meta">{meta}</p> : null}
+        {meta ? <p className="library-list-meta library-list-meta-desktop">{meta}</p> : null}
+        {(year || meta) ? (
+          <p className="library-list-meta library-list-meta-mobile">
+            {[year, meta].filter(Boolean).join(" • ")}
+          </p>
+        ) : null}
         {overview ? <p className="library-list-desc">{overview}</p> : null}
       </div>
 

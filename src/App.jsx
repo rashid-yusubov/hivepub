@@ -10,6 +10,7 @@ import { ProfilePage } from "./components/ProfilePage";
 import { PersonPage } from "./components/PersonPage";
 import { TmdbMoviePage } from "./components/TmdbMoviePage";
 import { SearchPage } from "./components/SearchPage";
+import { RatingsPage } from "./components/RatingsPage";
 import { AuthDialog } from "./components/AuthDialog";
 import { AddMoviePage } from "./components/AddMoviePage";
 import { RatingDialog } from "./components/RatingDialog";
@@ -84,6 +85,8 @@ function AppShell() {
           <ProfilePage />
         ) : searchPageOpen ? (
           <SearchPage />
+        ) : activeTab === "ratings" ? (
+          <RatingsPage />
         ) : activeTab === "home" && !searchQuery.trim() ? (
           <HomePage />
         ) : (
