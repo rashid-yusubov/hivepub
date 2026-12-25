@@ -16,10 +16,9 @@ export function Sidebar() {
     setSettingsState,
     setAddMovieState,
     setCommandSearchOpen,
-    closeMoviePage,
+    searchPageOpen,
+    openSearchPage,
     openProfilePage,
-    closeProfilePage,
-    closePersonPage,
     theme,
     toggleTheme,
     logout
@@ -61,9 +60,6 @@ export function Sidebar() {
 
   const handleTabSelect = (tab) => {
     setAddMovieState({ open: false, stage: "form" });
-    closeMoviePage();
-    closeProfilePage();
-    closePersonPage();
     setActiveTab(tab);
     setMobileOpen(false);
   };
@@ -126,28 +122,42 @@ export function Sidebar() {
             </button>
           </div>
 
-          <button
-            className="search-field sidebar-search sidebar-search-trigger"
-            type="button"
-            title="Поиск (Ctrl+K)"
-            onClick={() => {
-              setMobileOpen(false);
-              setCommandSearchOpen(true);
-            }}
-          >
-            <Search size={18} className="sidebar-search-icon" aria-hidden="true" />
-            <span className="sidebar-search-placeholder">Поиск...</span>
-            <kbd className="sidebar-search-kbd">Ctrl K</kbd>
-          </button>
+          <div className={`search-field sidebar-search sidebar-search-row${searchPageOpen ? " is-active" : ""}`}>
+            <button
+              className="sidebar-search-main"
+              type="button"
+              title="Поиск фильмов"
+              aria-current={searchPageOpen ? "page" : undefined}
+              onClick={() => {
+                setMobileOpen(false);
+                openSearchPage();
+              }}
+            >
+              <Search size={18} className="sidebar-search-icon" aria-hidden="true" />
+              <span className="sidebar-search-placeholder">Поиск...</span>
+            </button>
+            <button
+              className="sidebar-search-kbd"
+              type="button"
+              title="Быстрый поиск (Ctrl+K)"
+              aria-label="Открыть быстрый поиск (Ctrl+K)"
+              onClick={() => {
+                setMobileOpen(false);
+                setCommandSearchOpen(true);
+              }}
+            >
+              Ctrl K
+            </button>
+          </div>
 
           <nav className="sidebar-nav" aria-label="Разделы">
             <div className="sidebar-group">
               <div className="sidebar-group-items" role="tablist" aria-label="Разделы фильмов">
                 <button
-                  className={`sidebar-item${activeTab === "home" ? " is-active" : ""}`}
+                  className={`sidebar-item${!searchPageOpen && activeTab === "home" ? " is-active" : ""}`}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === "home"}
+                  aria-selected={!searchPageOpen && activeTab === "home"}
                   title="Главная"
                   onClick={() => handleTabSelect("home")}
                 >
@@ -155,10 +165,10 @@ export function Sidebar() {
                   <span className="sidebar-item-label">Главная</span>
                 </button>
                 <button
-                  className={`sidebar-item${activeTab === "watched" ? " is-active" : ""}`}
+                  className={`sidebar-item${!searchPageOpen && activeTab === "watched" ? " is-active" : ""}`}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === "watched"}
+                  aria-selected={!searchPageOpen && activeTab === "watched"}
                   title="Просмотренные"
                   onClick={() => handleTabSelect("watched")}
                 >
@@ -167,10 +177,10 @@ export function Sidebar() {
                   <span className="sidebar-item-count">{watchedCount}</span>
                 </button>
                 <button
-                  className={`sidebar-item${activeTab === "planned" ? " is-active" : ""}`}
+                  className={`sidebar-item${!searchPageOpen && activeTab === "planned" ? " is-active" : ""}`}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === "planned"}
+                  aria-selected={!searchPageOpen && activeTab === "planned"}
                   title="К просмотру"
                   onClick={() => handleTabSelect("planned")}
                 >

@@ -12,10 +12,12 @@ export function useKeyboardNavigation() {
     selectedMovieId,
     selectedProfileId,
     selectedPersonId,
+    selectedTmdbMovieId,
     setAddMovieState,
     closeMoviePage,
     closeProfilePage,
-    closePersonPage
+    closePersonPage,
+    closeTmdbMoviePage
   } = useApp();
 
   useEffect(() => {
@@ -25,12 +27,18 @@ export function useKeyboardNavigation() {
 
     const handleKeyDown = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (hasModalOpen) return;
       if (event.code !== "Escape") return;
+      if (event.defaultPrevented || hasModalOpen) return;
+      if (document.querySelector("dialog[open], .spotlight-backdrop, .list-status-popover, .list-status-backdrop")) {
+        return;
+      }
 
       if (addMovieState.open) {
         event.preventDefault();
         setAddMovieState({ open: false, stage: "form" });
+      } else if (selectedTmdbMovieId) {
+        event.preventDefault();
+        closeTmdbMoviePage();
       } else if (selectedPersonId) {
         event.preventDefault();
         closePersonPage();
@@ -55,9 +63,11 @@ export function useKeyboardNavigation() {
     selectedMovieId,
     selectedProfileId,
     selectedPersonId,
+    selectedTmdbMovieId,
     setAddMovieState,
     closeMoviePage,
     closeProfilePage,
-    closePersonPage
+    closePersonPage,
+    closeTmdbMoviePage
   ]);
 }

@@ -8,6 +8,8 @@ import { HomePage } from "./components/HomePage";
 import { MoviePage } from "./components/MoviePage";
 import { ProfilePage } from "./components/ProfilePage";
 import { PersonPage } from "./components/PersonPage";
+import { TmdbMoviePage } from "./components/TmdbMoviePage";
+import { SearchPage } from "./components/SearchPage";
 import { AuthDialog } from "./components/AuthDialog";
 import { AddMoviePage } from "./components/AddMoviePage";
 import { RatingDialog } from "./components/RatingDialog";
@@ -25,6 +27,8 @@ function AppShell() {
     selectedMovieId,
     selectedProfileId,
     selectedPersonId,
+    selectedTmdbMovieId,
+    searchPageOpen,
     activeTab,
     searchQuery,
     filterOpen,
@@ -72,10 +76,14 @@ function AppShell() {
           <AddMoviePage />
         ) : selectedMovieId ? (
           <MoviePage />
+        ) : selectedTmdbMovieId ? (
+          <TmdbMoviePage />
         ) : selectedPersonId ? (
           <PersonPage />
         ) : selectedProfileId ? (
           <ProfilePage />
+        ) : searchPageOpen ? (
+          <SearchPage />
         ) : activeTab === "home" && !searchQuery.trim() ? (
           <HomePage />
         ) : (

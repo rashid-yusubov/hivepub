@@ -13,6 +13,7 @@ export default [
         localStorage: "readonly",
         fetch: "readonly",
         URL: "readonly",
+        URLSearchParams: "readonly",
         FileReader: "readonly",
         Image: "readonly",
         console: "readonly",

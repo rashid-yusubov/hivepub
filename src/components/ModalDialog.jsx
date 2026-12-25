@@ -22,12 +22,14 @@ export function ModalHeader({ title, subtitle, onClose, leftAction = null }) {
 
 export function ModalDialog({ open, onClose, className = "", children }) {
   const ref = useRef(null);
+  const pointerDownOnBackdropRef = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
 
     if (open && !dialog.open) {
+      pointerDownOnBackdropRef.current = false;
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
@@ -46,10 +48,14 @@ export function ModalDialog({ open, onClose, className = "", children }) {
         e.preventDefault();
         onClose?.();
       }}
+      onPointerDown={(e) => {
+        pointerDownOnBackdropRef.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) {
+        if (e.target === ref.current && pointerDownOnBackdropRef.current) {
           onClose?.();
         }
+        pointerDownOnBackdropRef.current = false;
       }}
     >
       {children}

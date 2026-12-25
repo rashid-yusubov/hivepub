@@ -33,10 +33,15 @@ import {
 } from "../lib/utils";
 import { fetchTmdbMovieDetails, searchTmdbMovies } from "../lib/tmdb";
 import {
+  buildSearchHash,
+  buildTabHash,
   loadMoviesFromCache,
   parseMovieIdFromHash,
   parsePersonIdFromHash,
   parseProfileIdFromHash,
+  parseSearchRouteFromHash,
+  parseTabFromHash,
+  parseTmdbMovieIdFromHash,
   saveMoviesToCache
 } from "../lib/moviesCache";
 import { useThemeState } from "../hooks/useThemeState";
@@ -60,7 +65,7 @@ export function AppProvider({ children }) {
     tmdbLastProxyUsed: false
   });
 
-  const [activeTab, setActiveTabState] = useState("home");
+  const [activeTab, setActiveTabState] = useState(() => parseTabFromHash());
   const [searchQuery, setSearchQueryState] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 12;
@@ -85,81 +90,151 @@ export function AppProvider({ children }) {
   const [selectedMovieId, setSelectedMovieId] = useState(() => parseMovieIdFromHash());
   const [selectedProfileId, setSelectedProfileId] = useState(() => parseProfileIdFromHash());
   const [selectedPersonId, setSelectedPersonId] = useState(() => parsePersonIdFromHash());
+  const [selectedTmdbMovieId, setSelectedTmdbMovieId] = useState(() => parseTmdbMovieIdFromHash());
+  const [searchRoute, setSearchRoute] = useState(() => parseSearchRouteFromHash());
   const [filterOpen, setFilterOpen] = useState(false);
   const [commandSearchOpen, setCommandSearchOpen] = useState(false);
 
-  useEffect(() => {
-    const handleHashChange = () => {
-      setSelectedMovieId(parseMovieIdFromHash());
-      setSelectedProfileId(parseProfileIdFromHash());
-      setSelectedPersonId(parsePersonIdFromHash());
-    };
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+  const searchPageOpen = searchRoute.open;
+  const searchPageQuery = searchRoute.query;
+
+  const syncRouteFromHash = useCallback(() => {
+    const nextMovie = parseMovieIdFromHash();
+    const nextProfile = parseProfileIdFromHash();
+    const nextPerson = parsePersonIdFromHash();
+    const nextTmdbMovie = parseTmdbMovieIdFromHash();
+    const nextSearch = parseSearchRouteFromHash();
+    const isSubRoute = Boolean(nextMovie || nextProfile || nextPerson || nextTmdbMovie || nextSearch.open);
+
+    setSelectedMovieId(nextMovie);
+    setSelectedProfileId(nextProfile);
+    setSelectedPersonId(nextPerson);
+    setSelectedTmdbMovieId(nextTmdbMovie);
+    setSearchRoute(nextSearch);
+    if (!isSubRoute) {
+      setActiveTabState(parseTabFromHash());
+    }
   }, []);
+
+  const navigateToHash = useCallback((rawHash, { replace = false, scrollTop = false } = {}) => {
+    const normalizedNext = !rawHash || rawHash === "#" ? "#/" : rawHash;
+    const rawCurrent = window.location.hash;
+    const normalizedCurrent = !rawCurrent || rawCurrent === "#" ? "#/" : rawCurrent;
+
+    if (normalizedCurrent !== normalizedNext) {
+      const currentDepth = Number(window.history.state?.hivepubDepth) || 0;
+      const nextDepth = replace ? currentDepth : currentDepth + 1;
+      const nextState = { ...(window.history.state || {}), hivepubDepth: nextDepth };
+      if (replace) {
+        window.history.replaceState(nextState, "", normalizedNext);
+      } else {
+        window.history.pushState(nextState, "", normalizedNext);
+      }
+    }
+
+    syncRouteFromHash();
+    if (scrollTop) {
+      const board = document.querySelector(".board");
+      if (board) board.scrollTop = 0;
+    }
+  }, [syncRouteFromHash]);
+
+  const goBackOr = useCallback((fallbackHash = "#/") => {
+    const currentDepth = Number(window.history.state?.hivepubDepth) || 0;
+    if (currentDepth > 0) {
+      window.history.back();
+    } else {
+      navigateToHash(fallbackHash, { replace: true });
+    }
+  }, [navigateToHash]);
+
+  useEffect(() => {
+    window.addEventListener("popstate", syncRouteFromHash);
+    window.addEventListener("hashchange", syncRouteFromHash);
+    return () => {
+      window.removeEventListener("popstate", syncRouteFromHash);
+      window.removeEventListener("hashchange", syncRouteFromHash);
+    };
+  }, [syncRouteFromHash]);
 
   const openMoviePage = useCallback((movieId) => {
     if (!movieId) return;
-    const nextHash = `#/movie/${encodeURIComponent(movieId)}`;
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
-    } else {
-      setSelectedMovieId(movieId);
-      setSelectedProfileId(null);
-      setSelectedPersonId(null);
-    }
-    const board = document.querySelector(".board");
-    if (board) board.scrollTop = 0;
-  }, []);
+    setAddMovieState({ open: false, stage: "form" });
+    navigateToHash(`#/movie/${encodeURIComponent(movieId)}`, { scrollTop: true });
+  }, [navigateToHash]);
 
   const closeMoviePage = useCallback(() => {
     if (window.location.hash.startsWith("#/movie/")) {
-      window.location.hash = "";
+      goBackOr(buildTabHash(activeTab));
+    } else {
+      setSelectedMovieId(null);
     }
-    setSelectedMovieId(null);
-  }, []);
+  }, [activeTab, goBackOr]);
 
   const openProfilePage = useCallback((userId = "") => {
+    setAddMovieState({ open: false, stage: "form" });
     const nextHash = userId ? `#/profile/${encodeURIComponent(userId)}` : "#/profile";
-    const nextProfileId = userId || "me";
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
-    } else {
-      setSelectedProfileId(nextProfileId);
-      setSelectedMovieId(null);
-      setSelectedPersonId(null);
-    }
-    const board = document.querySelector(".board");
-    if (board) board.scrollTop = 0;
-  }, []);
+    navigateToHash(nextHash, { scrollTop: true });
+  }, [navigateToHash]);
 
   const closeProfilePage = useCallback(() => {
     if (window.location.hash.startsWith("#/profile")) {
-      window.location.hash = "";
+      goBackOr(buildTabHash(activeTab));
+    } else {
+      setSelectedProfileId(null);
     }
-    setSelectedProfileId(null);
-  }, []);
+  }, [activeTab, goBackOr]);
 
   const openPersonPage = useCallback((personId) => {
     if (!personId) return;
-    const nextHash = `#/person/${encodeURIComponent(personId)}`;
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
-    } else {
-      setSelectedPersonId(String(personId));
-      setSelectedMovieId(null);
-      setSelectedProfileId(null);
-    }
-    const board = document.querySelector(".board");
-    if (board) board.scrollTop = 0;
-  }, []);
+    setAddMovieState({ open: false, stage: "form" });
+    navigateToHash(`#/person/${encodeURIComponent(personId)}`, { scrollTop: true });
+  }, [navigateToHash]);
 
   const closePersonPage = useCallback(() => {
     if (window.location.hash.startsWith("#/person/")) {
-      window.location.hash = "";
+      goBackOr(buildTabHash(activeTab));
+    } else {
+      setSelectedPersonId(null);
     }
-    setSelectedPersonId(null);
-  }, []);
+  }, [activeTab, goBackOr]);
+
+  const openTmdbMoviePage = useCallback((tmdbId) => {
+    if (!tmdbId) return;
+    setAddMovieState({ open: false, stage: "form" });
+    navigateToHash(`#/tmdb/${encodeURIComponent(String(tmdbId))}`, { scrollTop: true });
+  }, [navigateToHash]);
+
+  const closeTmdbMoviePage = useCallback(() => {
+    if (window.location.hash.startsWith("#/tmdb/")) {
+      goBackOr("#/search");
+    } else {
+      setSelectedTmdbMovieId(null);
+    }
+  }, [goBackOr]);
+
+  const openSearchPage = useCallback((initial = "") => {
+    setAddMovieState({ open: false, stage: "form" });
+    const nextHash = typeof initial === "string"
+      ? buildSearchHash({ query: initial })
+      : buildSearchHash(initial || {});
+    navigateToHash(nextHash, { scrollTop: true });
+  }, [navigateToHash]);
+
+  const updateSearchRoute = useCallback((patch, { replace = true } = {}) => {
+    const current = parseSearchRouteFromHash();
+    const next = { ...current, ...patch, open: true };
+    const nextHash = buildSearchHash(next);
+    navigateToHash(nextHash, { replace });
+  }, [navigateToHash]);
+
+  const closeSearchPage = useCallback(() => {
+    if (window.location.hash.startsWith("#/search")) {
+      goBackOr(buildTabHash(activeTab));
+    } else {
+      setSearchRoute(parseSearchRouteFromHash());
+    }
+  }, [activeTab, goBackOr]);
   const [settingsState, setSettingsState] = useState({ open: false, section: "account" });
 
   const usersRef = useRef(users);
@@ -403,9 +478,12 @@ export function AppProvider({ children }) {
   }, [showToast]);
 
   const setActiveTab = useCallback((tab) => {
-    setActiveTabState(tab === "planned" || tab === "watched" ? tab : "home");
+    const nextTab = tab === "planned" || tab === "watched" ? tab : "home";
+    setAddMovieState({ open: false, stage: "form" });
+    setActiveTabState(nextTab);
     setCurrentPage(1);
-  }, []);
+    navigateToHash(buildTabHash(nextTab), { scrollTop: true });
+  }, [navigateToHash]);
 
   const setSearchQuery = useCallback((query) => {
     setSearchQueryState(query);
@@ -893,6 +971,15 @@ export function AppProvider({ children }) {
     selectedPersonId,
     openPersonPage,
     closePersonPage,
+    selectedTmdbMovieId,
+    openTmdbMoviePage,
+    closeTmdbMoviePage,
+    searchRoute,
+    searchPageOpen,
+    searchPageQuery,
+    openSearchPage,
+    updateSearchRoute,
+    closeSearchPage,
     filterOpen,
     setFilterOpen,
     commandSearchOpen,
@@ -920,7 +1007,7 @@ export function AppProvider({ children }) {
     currentUser, currentRole, isAdmin, authReady, users, movies, tmdbSettings, updateTmdbSettings,
     activeTab, setActiveTab, searchQuery, setSearchQuery, currentPage, filterState, updateFilterState,
     resetFilters, toast, showToast, clearToast, authOpen, addMovieState, ratingMovieId,
-    selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, filterOpen, commandSearchOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
+    selectedMovieId, openMoviePage, closeMoviePage, selectedProfileId, openProfilePage, closeProfilePage, selectedPersonId, openPersonPage, closePersonPage, selectedTmdbMovieId, openTmdbMoviePage, closeTmdbMoviePage, searchRoute, searchPageOpen, searchPageQuery, openSearchPage, updateSearchRoute, closeSearchPage, filterOpen, commandSearchOpen, settingsState, theme, setTheme, toggleTheme, signIn, logout, saveMovie, deleteMovie, clearAllMovies,
     markMovieWatched, refreshMovieFromTmdb, refreshAllMissingMoviesFromTmdb, saveRating, deleteRating, saveReview, deleteReview, saveProfile, exportMoviesJson
   ]);
 
