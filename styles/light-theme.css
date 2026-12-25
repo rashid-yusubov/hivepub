@@ -8,7 +8,7 @@
   --panel-strong: #ffffff;
   --panel-soft: #eef0f4;
   --text: #111827;
-  --muted: #6b7280;
+  --muted: #4b5563;
   --muted-strong: #374151;
   --line: rgba(17, 24, 39, 0.1);
   --line-strong: rgba(17, 24, 39, 0.18);
@@ -21,8 +21,7 @@
 }
 
 :root[data-theme="light"] .page-shell,
-:root[data-theme="light"] .app-sidebar,
-:root[data-theme="light"] .mobile-topbar {
+:root[data-theme="light"] .app-sidebar {
   background: var(--bg);
 }
 
@@ -90,6 +89,17 @@
   background: #ffffff;
   color: var(--text);
   box-shadow: 0 1px 4px rgba(17, 24, 39, 0.08);
+}
+
+:root[data-theme="light"] .settings-segmented {
+  background: rgba(17, 24, 39, 0.05);
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] .settings-segmented-btn.is-active {
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.1);
 }
 
 :root[data-theme="light"] .button,
@@ -330,19 +340,6 @@
 
 :root[data-theme="light"] .rating-star[data-fill="empty"] .rating-star-icon {
   color: rgba(17, 24, 39, 0.14);
-}
-
-:root.theme-transitioning,
-:root.theme-transitioning *,
-:root.theme-transitioning *::before,
-:root.theme-transitioning *::after {
-  transition:
-    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    fill 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    stroke 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 
@@ -1161,10 +1158,18 @@
   gap: 28px;
 }
 
+.profile-hero-actions,
 .profile-edit-btn {
   margin-left: auto;
   align-self: flex-start;
   flex-shrink: 0;
+}
+
+.profile-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .profile-topbar {
@@ -1492,9 +1497,11 @@
     justify-content: center;
   }
 
+  .profile-hero-actions,
   .profile-edit-btn {
     margin-left: 0;
     align-self: center;
+    justify-content: center;
   }
 
   .profile-dist-bars {

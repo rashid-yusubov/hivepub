@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Film, Palette, UserCircle, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Clapperboard, Film, LogOut, Monitor, Moon, Palette, Sun, UserCircle, Users, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { formatAccountCreationDate, getUserInitial, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
 import { ModalDialog, ModalHeader } from "./ModalDialog";
@@ -16,6 +16,7 @@ export function SettingsDialog() {
     setSettingsState,
     theme,
     setTheme,
+    logout,
     setAddMovieState,
     saveProfile,
     exportMoviesJson,
@@ -29,8 +30,29 @@ export function SettingsDialog() {
   const [photoURL, setPhotoURL] = useState("");
   const [proxyHostDraft, setProxyHostDraft] = useState("");
   const [bulkRefreshing, setBulkRefreshing] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 900px)").matches : false
+  ));
+  const [mobileSubpage, setMobileSubpage] = useState(null);
+  const [themeSheetOpen, setThemeSheetOpen] = useState(false);
 
   const nameInputRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 900px)");
+    const onChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (settingsState.open) {
+      setMobileSubpage(null);
+      setThemeSheetOpen(false);
+    }
+  }, [settingsState.open]);
 
   useEffect(() => {
     if (settingsState.open && currentUser) {
@@ -78,15 +100,143 @@ export function SettingsDialog() {
     films: "Фильмы"
   };
 
+  const themeLabel = theme === "system" ? "Системная" : theme === "light" ? "Светлая" : "Тёмная";
+
+  const openMobileSection = (section) => {
+    switchSection(section);
+    setMobileSubpage(section);
+  };
+
   return (
-    <ModalDialog open={settingsState.open} onClose={handleClose}>
+    <ModalDialog open={settingsState.open} onClose={handleClose} className="settings-dialog">
       <div className="dialog-card modal-shell settings-shell">
-        <ModalHeader
-          title="Настройки"
-          subtitle={sectionTitles[activeSection] || ""}
-          onClose={handleClose}
-        />
+        {isMobile ? (
+          <header className="settings-mobile-header">
+            <button
+              className="icon-button settings-mobile-header-btn"
+              type="button"
+              aria-label={mobileSubpage ? "Назад" : "Закрыть"}
+              onClick={() => {
+                if (mobileSubpage) {
+                  setMobileSubpage(null);
+                } else {
+                  handleClose();
+                }
+              }}
+            >
+              {mobileSubpage ? <ArrowLeft size={21} aria-hidden="true" /> : <X size={21} aria-hidden="true" />}
+            </button>
+            <h2 className="settings-mobile-title">
+              {mobileSubpage ? (sectionTitles[activeSection] || "Настройки") : "Настройки"}
+            </h2>
+          </header>
+        ) : (
+          <ModalHeader
+            title="Настройки"
+            subtitle={sectionTitles[activeSection] || ""}
+            onClose={handleClose}
+          />
+        )}
+
+        {isMobile && !mobileSubpage ? (
+          <div className="settings-mobile-menu">
+            {currentUser ? (
+              <button
+                type="button"
+                className="settings-mobile-profile-card"
+                onClick={() => openMobileSection("account")}
+              >
+                <UserAvatar user={currentUser} size="lg" className="settings-mobile-profile-avatar" />
+                <div className="settings-mobile-profile-copy">
+                  <strong>{currentUser.displayName || "Участник"}</strong>
+                  <span>{isAdmin ? "Администратор" : "Участник клуба"}</span>
+                  {currentUser.email ? <span className="settings-mobile-profile-email">{currentUser.email}</span> : null}
+                </div>
+                <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+              </button>
+            ) : null}
+
+            <div className="settings-mobile-section">
+              <span className="settings-mobile-group-label">Приложение</span>
+              <div className="settings-mobile-group">
+                <button
+                  type="button"
+                  className="settings-mobile-row"
+                  onClick={() => setThemeSheetOpen(true)}
+                >
+                  <Palette size={20} className="settings-mobile-row-icon" aria-hidden="true" />
+                  <div className="settings-mobile-row-copy">
+                    <strong>Внешний вид</strong>
+                    <span>{themeLabel}</span>
+                  </div>
+                  <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+                </button>
+                {currentUser ? (
+                  <button
+                    type="button"
+                    className="settings-mobile-row"
+                    onClick={() => openMobileSection("films")}
+                  >
+                    <Clapperboard size={20} className="settings-mobile-row-icon" aria-hidden="true" />
+                    <div className="settings-mobile-row-copy">
+                      <strong>Фильмы</strong>
+                      <span>Каталог и экспорт</span>
+                    </div>
+                    <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {isAdmin ? (
+              <div className="settings-mobile-section">
+                <span className="settings-mobile-group-label">Управление</span>
+                <div className="settings-mobile-group">
+                  <button
+                    type="button"
+                    className="settings-mobile-row"
+                    onClick={() => openMobileSection("users")}
+                  >
+                    <Users size={20} className="settings-mobile-row-icon" aria-hidden="true" />
+                    <div className="settings-mobile-row-copy">
+                      <strong>Пользователи</strong>
+                      <span>Участники и роли</span>
+                    </div>
+                    <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-mobile-row"
+                    onClick={() => openMobileSection("tmdb")}
+                  >
+                    <Film size={20} className="settings-mobile-row-icon" aria-hidden="true" />
+                    <div className="settings-mobile-row-copy">
+                      <strong>TMDB</strong>
+                      <span>Постеры и прокси</span>
+                    </div>
+                    <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {currentUser ? (
+              <button
+                type="button"
+                className="settings-mobile-logout-btn"
+                onClick={async () => {
+                  handleClose();
+                  await logout();
+                }}
+              >
+                <LogOut size={18} aria-hidden="true" />
+                <span>Выйти из аккаунта</span>
+              </button>
+            ) : null}
+          </div>
+        ) : (
         <div className="settings-layout">
+          {!isMobile ? (
           <aside className="settings-sidebar" aria-label="Разделы настроек">
             {currentUser ? (
               <button
@@ -147,6 +297,7 @@ export function SettingsDialog() {
               </button>
             ) : null}
           </aside>
+          ) : null}
 
           <div className="settings-content">
             {activeSection === "account" ? (
@@ -258,30 +409,33 @@ export function SettingsDialog() {
                   <div className="grok-card">
                     <div className="grok-row">
                       <span className="grok-row-key">Цветовая схема</span>
-                      <div className="grok-row-actions">
+                      <div className="settings-segmented" role="group" aria-label="Цветовая схема">
                         <button
-                          className={`button grok-mini-btn${theme === "system" ? " button-primary" : " button-secondary"}`}
+                          className={`settings-segmented-btn${theme === "system" ? " is-active" : ""}`}
                           type="button"
                           aria-pressed={theme === "system"}
                           onClick={() => setTheme("system")}
                         >
-                          Системная
+                          <Monitor size={14} aria-hidden="true" />
+                          <span>Системная</span>
                         </button>
                         <button
-                          className={`button grok-mini-btn${theme === "dark" ? " button-primary" : " button-secondary"}`}
+                          className={`settings-segmented-btn${theme === "dark" ? " is-active" : ""}`}
                           type="button"
                           aria-pressed={theme === "dark"}
                           onClick={() => setTheme("dark")}
                         >
-                          Тёмная
+                          <Moon size={14} aria-hidden="true" />
+                          <span>Тёмная</span>
                         </button>
                         <button
-                          className={`button grok-mini-btn${theme === "light" ? " button-primary" : " button-secondary"}`}
+                          className={`settings-segmented-btn${theme === "light" ? " is-active" : ""}`}
                           type="button"
                           aria-pressed={theme === "light"}
                           onClick={() => setTheme("light")}
                         >
-                          Светлая
+                          <Sun size={14} aria-hidden="true" />
+                          <span>Светлая</span>
                         </button>
                       </div>
                     </div>
@@ -448,6 +602,44 @@ export function SettingsDialog() {
             ) : null}
           </div>
         </div>
+        )}
+
+        {isMobile && themeSheetOpen ? (
+          <div className="settings-sheet-backdrop" onClick={() => setThemeSheetOpen(false)}>
+            <div
+              className="settings-sheet"
+              role="dialog"
+              aria-label="Выбор темы"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="settings-sheet-handle" aria-hidden="true" />
+              <h3 className="settings-sheet-title">Внешний вид</h3>
+              <div className="settings-mobile-group">
+                {[
+                  { id: "system", label: "Системная", Icon: Monitor },
+                  { id: "dark", label: "Тёмная", Icon: Moon },
+                  { id: "light", label: "Светлая", Icon: Sun }
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="settings-mobile-row"
+                    onClick={() => {
+                      setTheme(id);
+                      setThemeSheetOpen(false);
+                    }}
+                  >
+                    <Icon size={20} className="settings-mobile-row-icon" aria-hidden="true" />
+                    <div className="settings-mobile-row-copy">
+                      <strong>{label}</strong>
+                    </div>
+                    {theme === id ? <Check size={18} className="settings-sheet-check" aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </ModalDialog>
   );

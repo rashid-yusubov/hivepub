@@ -592,15 +592,15 @@
 }
 
 .profile-movie-badge.rating-tone-green {
-  background: rgba(22, 163, 74, 0.92);
+  background: rgba(21, 128, 61, 0.96);
   border-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 
 .profile-movie-badge.rating-tone-gold {
   background: linear-gradient(135deg, #d97706, #f59e0b);
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #ffffff;
+  border-color: rgba(17, 24, 39, 0.2);
+  color: #111827;
 }
 
 /* Text-only stats */

@@ -443,13 +443,36 @@
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: #ffffff;
+}
+
+.home-slider-title-btn {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.home-slider-title:hover {
+.home-slider-title-btn:hover {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+}
+
+.home-slider-title-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.home-slider:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .home-slider-meta {
@@ -499,7 +522,7 @@
 .home-slider-dots {
   position: absolute;
   right: 36px;
-  bottom: 24px;
+  bottom: 6px;
   z-index: 4;
   display: flex;
   justify-content: flex-end;
@@ -509,18 +532,25 @@
 
 .home-slider-dot {
   width: 16px;
-  height: 3px;
-  padding: 0;
+  height: 44px;
+  padding: 20px 0;
   border-radius: 999px;
   border: 0;
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.56);
+  background-clip: content-box;
   cursor: pointer;
   transition: width 200ms ease, background 200ms ease;
+}
+
+.home-slider-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .home-slider-dot.is-active {
   width: 28px;
   background: #ffffff;
+  background-clip: content-box;
 }
 
 .home-recent-section {

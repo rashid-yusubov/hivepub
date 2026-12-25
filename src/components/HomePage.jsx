@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Play, Plus, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, searchTmdbMovies } from "../lib/tmdb";
-import { formatDate, formatRuntime, getAverageRating, getMaskedUserInfo, getRatingToneClass } from "../lib/utils";
+import { formatDate, formatRuntime, getAverageRating, getCreatedAtMs, getMaskedUserInfo, getRatingToneClass } from "../lib/utils";
 import { PosterSlot } from "./PosterSlot";
 import { TrailerDialog } from "./TrailerDialog";
 import { UserAvatar } from "./UserAvatar";
@@ -10,9 +10,10 @@ import { UserHoverCard } from "./UserHoverCard";
 
 function RecentMovieTile({ movie, tmdbSettings, onOpen }) {
   const avg = getAverageRating(movie);
+  const label = `${movie.title}${movie.year ? ` (${movie.year})` : ""}${avg > 0 ? `, рейтинг ${avg.toFixed(1)}` : ""}`;
 
   return (
-    <button className="home-recent-card" type="button" onClick={() => onOpen(movie.id)}>
+    <button className="home-recent-card" type="button" aria-label={label} onClick={() => onOpen(movie.id)}>
       <PosterSlot
         poster={movie.poster}
         tmdbSettings={tmdbSettings}
@@ -53,7 +54,14 @@ export function HomePage() {
   } = useApp();
 
   const plannedMovies = useMemo(
-    () => movies.filter((m) => m.status === "planned"),
+    () => movies
+      .filter((m) => m.status === "planned")
+      .slice()
+      .sort((a, b) => {
+        const diff = getCreatedAtMs(a) - getCreatedAtMs(b);
+        if (diff !== 0) return diff;
+        return String(a.title || "").localeCompare(String(b.title || ""), "ru");
+      }),
     [movies]
   );
 
@@ -161,6 +169,9 @@ export function HomePage() {
             <div
               className="home-slider"
               tabIndex={0}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Рекомендуемые фильмы"
             >
               {activeExtras?.backdrop ? (
                 <div
@@ -215,8 +226,14 @@ export function HomePage() {
                 />
 
                 <div className="home-slider-copy">
-                  <h1 className="home-slider-title" onClick={() => openMoviePage(activeMovie.id)}>
-                    {activeMovie.title}
+                  <h1 className="home-slider-title">
+                    <button
+                      type="button"
+                      className="home-slider-title-btn"
+                      onClick={() => openMoviePage(activeMovie.id)}
+                    >
+                      {activeMovie.title}
+                    </button>
                   </h1>
 
                   <div className="home-slider-meta">

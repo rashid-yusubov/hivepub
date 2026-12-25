@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, LayoutGrid, LayoutList, Plus, SlidersHorizontal } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { compareValues, getAverageRating, getUserLabel } from "../lib/utils";
+import { compareValues, getAverageRating, getCreatedAtMs, getUserLabel } from "../lib/utils";
 import { MovieCard } from "./MovieCard";
 
 const CATALOG_VIEW_KEY = "pidr-catalog-view-v1";
@@ -114,9 +114,9 @@ export function MovieList() {
           return (Number(b.runtime || 0) - Number(a.runtime || 0)) * direction;
         }
         if (effectiveSortBy === "added") {
-          const aTime = a.createdAt?.seconds || Number(a.createdAt || 0) || 0;
-          const bTime = b.createdAt?.seconds || Number(b.createdAt || 0) || 0;
-          return (bTime - aTime) * direction;
+          const diff = getCreatedAtMs(b) - getCreatedAtMs(a);
+          if (diff !== 0) return diff * direction;
+          return String(a.title || "").localeCompare(String(b.title || ""), "ru") * direction;
         }
         return compareValues(a.watchedOn || "", b.watchedOn || "") * direction;
       });

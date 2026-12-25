@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Check, Pencil, Star, Upload, X } from "lucide-react";
+import { Calendar, Check, ChevronRight, Pencil, Settings, Star, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { resolveTmdbPosterUrl } from "../lib/tmdb";
 import { formatAccountCreationDate, getAverageRating, getRatingToneClass, getUserLabel, readImageFileAsDataUrl } from "../lib/utils";
@@ -67,7 +67,8 @@ export function ProfilePage() {
     openMoviePage,
     saveProfile,
     showToast,
-    setAuthOpen
+    setAuthOpen,
+    setSettingsState
   } = useApp();
 
   const [editing, setEditing] = useState(false);
@@ -375,14 +376,24 @@ export function ProfilePage() {
               ) : null}
             </div>
             {isOwnProfile ? (
-              <button
-                className="movie-action-pill profile-edit-btn"
-                type="button"
-                onClick={startEditing}
-              >
-                <Pencil size={14} aria-hidden="true" />
-                <span>Редактировать профиль</span>
-              </button>
+              <div className="profile-hero-actions">
+                <button
+                  className="movie-action-pill"
+                  type="button"
+                  onClick={startEditing}
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                  <span>Редактировать профиль</span>
+                </button>
+                <button
+                  className="movie-action-pill"
+                  type="button"
+                  onClick={() => setSettingsState({ open: true, section: "account" })}
+                >
+                  <Settings size={14} aria-hidden="true" />
+                  <span>Настройки</span>
+                </button>
+              </div>
             ) : null}
           </section>
         )}
@@ -390,28 +401,62 @@ export function ProfilePage() {
         </section>
 
         <div className="profile-body-wrap">
-        <section className="profile-stats-grid" aria-label="Статистика профиля">
-          <div className="profile-stat-card">
-            <span className="profile-stat-label">Оценено фильмов</span>
-            <strong className="profile-stat-value">{ratedMovies.length}</strong>
+        <div className="profile-stats-section">
+          <h2 className="profile-mobile-section-title">Статистика</h2>
+          <section className="profile-stats-grid" aria-label="Статистика профиля">
+            <div className="profile-stat-card">
+              <span className="profile-stat-label">Оценено фильмов</span>
+              <strong className="profile-stat-value">{ratedMovies.length}</strong>
+            </div>
+            <div className="profile-stat-card">
+              <span className="profile-stat-label">Средняя оценка</span>
+              <strong className={`profile-stat-value ${ratedMovies.length ? getRatingToneClass(averageScore) : ""}`}>
+                {ratedMovies.length ? averageScore.toFixed(1) : "—"}
+              </strong>
+            </div>
+            <div className="profile-stat-card">
+              <span className="profile-stat-label">Предложено фильмов</span>
+              <strong className="profile-stat-value">{proposedMovies.length}</strong>
+            </div>
+            <div className="profile-stat-card">
+              <span className="profile-stat-label">Любимый жанр</span>
+              <strong className="profile-stat-value profile-stat-genre">
+                {topGenre || "—"}
+              </strong>
+            </div>
+          </section>
+        </div>
+
+        {isOwnProfile && !editing ? (
+          <div className="profile-mobile-actions">
+            <div className="settings-mobile-group">
+              <button
+                type="button"
+                className="settings-mobile-row"
+                onClick={startEditing}
+              >
+                <Pencil size={19} className="settings-mobile-row-icon" aria-hidden="true" />
+                <div className="settings-mobile-row-copy">
+                  <strong>Редактировать профиль</strong>
+                  <span>Имя, аватар и почта</span>
+                </div>
+                <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="settings-mobile-row"
+                onClick={() => setSettingsState({ open: true, section: "account" })}
+              >
+                <Settings size={19} className="settings-mobile-row-icon" aria-hidden="true" />
+                <div className="settings-mobile-row-copy">
+                  <strong>Настройки</strong>
+                  <span>Тема, аккаунт и управление</span>
+                </div>
+                <ChevronRight size={18} className="settings-mobile-chevron" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <div className="profile-stat-card">
-            <span className="profile-stat-label">Средняя оценка</span>
-            <strong className={`profile-stat-value ${ratedMovies.length ? getRatingToneClass(averageScore) : ""}`}>
-              {ratedMovies.length ? averageScore.toFixed(1) : "—"}
-            </strong>
-          </div>
-          <div className="profile-stat-card">
-            <span className="profile-stat-label">Предложено фильмов</span>
-            <strong className="profile-stat-value">{proposedMovies.length}</strong>
-          </div>
-          <div className="profile-stat-card">
-            <span className="profile-stat-label">Любимый жанр</span>
-            <strong className="profile-stat-value profile-stat-genre">
-              {topGenre || "—"}
-            </strong>
-          </div>
-        </section>
+        ) : null}
 
         <section className="profile-section">
           <div className="profile-section-head">

@@ -84,54 +84,6 @@ export function Sidebar() {
           <img src="./assets/images/logo.svg" alt="" height="30" />
           <span className="brand-name">ИДР</span>
         </button>
-
-        <div className="mobile-topbar-actions">
-          <button
-            className="icon-button mobile-topbar-btn"
-            type="button"
-            aria-label={theme === "system" ? "Тема: Системная" : theme === "light" ? "Тема: Светлая" : "Тема: Тёмная"}
-            title={theme === "system" ? "Тема: Системная" : theme === "light" ? "Тема: Светлая" : "Тема: Тёмная"}
-            onClick={toggleTheme}
-          >
-            {theme === "system" ? (
-              <Monitor size={18} aria-hidden="true" />
-            ) : theme === "light" ? (
-              <Sun size={18} aria-hidden="true" />
-            ) : (
-              <Moon size={18} aria-hidden="true" />
-            )}
-          </button>
-          <button
-            className="icon-button mobile-topbar-btn"
-            type="button"
-            aria-label="Настройки"
-            title="Настройки"
-            onClick={() => setSettingsState({ open: true, section: currentUser ? "account" : "appearance" })}
-          >
-            <Settings size={18} aria-hidden="true" />
-          </button>
-          {currentUser ? (
-            <button
-              className="icon-button mobile-topbar-btn"
-              type="button"
-              aria-label="Выйти"
-              title="Выйти"
-              onClick={() => void logout()}
-            >
-              <LogOut size={18} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              className="icon-button mobile-topbar-btn"
-              type="button"
-              aria-label="Войти"
-              title="Войти"
-              onClick={() => setAuthOpen(true)}
-            >
-              <LogIn size={18} aria-hidden="true" />
-            </button>
-          )}
-        </div>
       </header>
 
       <aside

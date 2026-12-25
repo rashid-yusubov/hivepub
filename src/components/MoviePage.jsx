@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, ExternalLink, Film, Pencil, Play, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowLeft, Check, ExternalLink, Film, MessageSquare, MoreVertical, Pencil, Play, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { fetchTmdbMoviePageExtras, resolveTmdbPosterUrl, searchTmdbMovies } from "../lib/tmdb";
 import {
@@ -45,6 +46,8 @@ export function MoviePage() {
   const [posterFailed, setPosterFailed] = useState(false);
   const [extras, setExtras] = useState(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const [showAllCast, setShowAllCast] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -143,6 +146,8 @@ export function MoviePage() {
   useEffect(() => {
     setPosterFailed(false);
     setExtras(null);
+    setMobileMenuOpen(false);
+    setSynopsisExpanded(false);
     setTrailerOpen(false);
     setShowAllCast(false);
     setEditing(false);
@@ -256,6 +261,9 @@ export function MoviePage() {
 
   const WrapperTag = editing ? "form" : "article";
 
+  const reviewCount = Object.keys(movie.userReviews || {}).length;
+  const hasMobileMenu = Boolean(isAdmin || canDeletePlannedOwn || movie.tmdbId);
+
   return (
     <main className="board movie-board">
       <WrapperTag
@@ -263,15 +271,38 @@ export function MoviePage() {
         onSubmit={editing ? handleEditSubmit : undefined}
       >
         <div className="movie-hero-bleed">
-          {extras?.backdrop ? (
+          {(extras?.backdrop || (posterUrl && !posterFailed)) ? (
             <div
               className="movie-hero-backdrop"
-              style={{ backgroundImage: `url("${extras.backdrop.replace(/"/g, '\\"')}")` }}
+              style={{ backgroundImage: `url("${(extras?.backdrop || posterUrl).replace(/"/g, '\\"')}")` }}
               aria-hidden="true"
             />
           ) : null}
           <div className="movie-hero-ambient" aria-hidden="true" />
           <div className="movie-hero-scrim" aria-hidden="true" />
+
+          {!editing ? (
+            <div className="movie-mobile-top-nav">
+              <button
+                type="button"
+                className="movie-mobile-circle-btn"
+                aria-label="Назад"
+                onClick={closeMoviePage}
+              >
+                <ArrowLeft size={20} aria-hidden="true" />
+              </button>
+              {hasMobileMenu ? (
+                <button
+                  type="button"
+                  className="movie-mobile-circle-btn"
+                  aria-label="Действия"
+                  onClick={() => setMobileMenuOpen(true)}
+                >
+                  <MoreVertical size={20} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="movie-page-wrap movie-hero-content">
             <div className="movie-hero-grid">
@@ -440,12 +471,132 @@ export function MoviePage() {
               ) : (
                 <div className="movie-hero-info">
                   <h1 className="movie-hero-title">{movie.title}</h1>
+                  {movie.originalTitle && movie.originalTitle !== movie.title ? (
+                    <p className="movie-mobile-subtitle">{movie.originalTitle}</p>
+                  ) : null}
 
                   <div className="movie-hero-meta-row">
                     <span className="movie-hero-meta-text">{metaParts.join(" • ")}</span>
                   </div>
 
                   {movie.notes ? <p className="movie-hero-synopsis">{movie.notes}</p> : null}
+
+                  <div className="movie-mobile-summary">
+                    <div className="movie-mobile-stats">
+                      <div className="movie-mobile-stat">
+                        <strong>{!planned && average > 0 ? `${average.toFixed(1)} ★` : "—"}</strong>
+                        <span>{planned ? "в планах" : `${ratingEntries.length} оценок`}</span>
+                      </div>
+                      <div className="movie-mobile-stat">
+                        <strong>{runtimeLabel || "—"}</strong>
+                        <span>длительность</span>
+                      </div>
+                      <div className="movie-mobile-stat">
+                        <strong>{movie.year || "—"}</strong>
+                        <span>{movie.genre ? movie.genre.split(",")[0].trim() : "фильм"}</span>
+                      </div>
+                    </div>
+
+                    {planned && isAdmin ? (
+                      <button
+                        type="button"
+                        className="movie-mobile-primary-cta"
+                        onClick={() => void markMovieWatched(movie.id)}
+                      >
+                        <Check size={17} aria-hidden="true" />
+                        <span>Отметить просмотренным</span>
+                      </button>
+                    ) : extras?.trailer ? (
+                      <button
+                        type="button"
+                        className="movie-mobile-primary-cta"
+                        onClick={() => setTrailerOpen(true)}
+                      >
+                        <Play size={16} fill="currentColor" aria-hidden="true" />
+                        <span>Смотреть трейлер</span>
+                      </button>
+                    ) : !planned ? (
+                      <button
+                        type="button"
+                        className="movie-mobile-primary-cta"
+                        onClick={() => {
+                          if (!currentUser) setAuthOpen(true);
+                          else setRatingMovieId(movie.id);
+                        }}
+                      >
+                        <Star size={16} fill="currentColor" aria-hidden="true" />
+                        <span>
+                          {currentUserRating
+                            ? `Моя оценка: ${Number(currentUserRating).toFixed(1)}`
+                            : "Оценить фильм"}
+                        </span>
+                      </button>
+                    ) : null}
+
+                    <div className="movie-mobile-tiles">
+                      {!planned ? (
+                        <button
+                          type="button"
+                          className="movie-mobile-tile"
+                          onClick={() => {
+                            if (!currentUser) setAuthOpen(true);
+                            else setRatingMovieId(movie.id);
+                          }}
+                        >
+                          <Star size={19} fill={currentUserRating ? "currentColor" : "none"} aria-hidden="true" />
+                          <span>{currentUserRating ? Number(currentUserRating).toFixed(1) : "Оценить"}</span>
+                        </button>
+                      ) : null}
+                      {extras?.trailer ? (
+                        <button
+                          type="button"
+                          className="movie-mobile-tile"
+                          onClick={() => setTrailerOpen(true)}
+                        >
+                          <Play size={19} aria-hidden="true" />
+                          <span>Трейлер</span>
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="movie-mobile-tile"
+                        onClick={() => {
+                          document.querySelector(".movie-reviews-section")?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                      >
+                        <MessageSquare size={19} aria-hidden="true" />
+                        <span>{reviewCount > 0 ? `${reviewCount}` : "Отзывы"}</span>
+                      </button>
+                      {movie.tmdbId ? (
+                        <a
+                          className="movie-mobile-tile"
+                          href={`https://www.themoviedb.org/movie/${encodeURIComponent(movie.tmdbId)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink size={19} aria-hidden="true" />
+                          <span>TMDB</span>
+                        </a>
+                      ) : null}
+                    </div>
+
+                    {movie.notes ? (
+                      <div className="movie-mobile-synopsis-wrap">
+                        <p className={`movie-mobile-synopsis${synopsisExpanded ? " is-expanded" : ""}`}>
+                          {movie.notes}
+                        </p>
+                        {movie.notes.length > 130 ? (
+                          <button
+                            type="button"
+                            className="movie-mobile-more-btn"
+                            onClick={() => setSynopsisExpanded((v) => !v)}
+                          >
+                            {synopsisExpanded ? "свернуть" : "ещё"}
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
 
                   <div className="movie-hero-actions">
                     {planned && isAdmin ? (
@@ -649,6 +800,88 @@ export function MoviePage() {
         title={movie.title}
         onClose={() => setTrailerOpen(false)}
       />
+
+      {mobileMenuOpen ? createPortal(
+        <div className="settings-sheet-backdrop" onClick={() => setMobileMenuOpen(false)}>
+          <div
+            className="settings-sheet"
+            role="dialog"
+            aria-label="Действия с фильмом"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="settings-sheet-handle" aria-hidden="true" />
+            <h3 className="settings-sheet-title">{movie.title}</h3>
+            <div className="settings-mobile-group">
+              {isAdmin ? (
+                <>
+                  <button
+                    type="button"
+                    className="settings-mobile-row"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      startEditing();
+                    }}
+                  >
+                    <Pencil size={19} className="settings-mobile-row-icon" aria-hidden="true" />
+                    <div className="settings-mobile-row-copy">
+                      <strong>Редактировать</strong>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-mobile-row"
+                    disabled={refreshing}
+                    onClick={async () => {
+                      setMobileMenuOpen(false);
+                      setRefreshing(true);
+                      try {
+                        await refreshMovieFromTmdb(movie.id);
+                      } finally {
+                        setRefreshing(false);
+                      }
+                    }}
+                  >
+                    <RefreshCw size={19} className="settings-mobile-row-icon" aria-hidden="true" />
+                    <div className="settings-mobile-row-copy">
+                      <strong>Обновить из TMDB</strong>
+                    </div>
+                  </button>
+                </>
+              ) : null}
+              {movie.tmdbId ? (
+                <a
+                  className="settings-mobile-row"
+                  href={`https://www.themoviedb.org/movie/${encodeURIComponent(movie.tmdbId)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <ExternalLink size={19} className="settings-mobile-row-icon" aria-hidden="true" />
+                  <div className="settings-mobile-row-copy">
+                    <strong>Открыть на TMDB</strong>
+                  </div>
+                </a>
+              ) : null}
+              {isAdmin || canDeletePlannedOwn ? (
+                <button
+                  type="button"
+                  className="settings-mobile-row movie-sheet-danger"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void deleteMovie(movie.id);
+                  }}
+                >
+                  <Trash2 size={19} className="settings-mobile-row-icon" aria-hidden="true" />
+                  <div className="settings-mobile-row-copy">
+                    <strong>Удалить фильм</strong>
+                  </div>
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>,
+        document.body
+      ) : null}
     </main>
   );
 }

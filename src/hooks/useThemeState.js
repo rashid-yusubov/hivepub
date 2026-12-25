@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const THEME_STORAGE_KEY = "pidr-theme-v1";
 
@@ -30,27 +30,11 @@ export function useThemeState() {
   }, []);
 
   const resolvedTheme = theme === "system" ? systemTheme : theme;
-  const themeInitializedRef = useRef(false);
-  const themeTimerRef = useRef(0);
 
   useEffect(() => {
     const root = document.documentElement;
-    if (themeInitializedRef.current) {
-      window.clearTimeout(themeTimerRef.current);
-      root.classList.add("theme-transitioning");
-      themeTimerRef.current = window.setTimeout(() => {
-        root.classList.remove("theme-transitioning");
-      }, 320);
-    } else {
-      themeInitializedRef.current = true;
-    }
-
     root.dataset.theme = resolvedTheme;
     root.style.colorScheme = resolvedTheme;
-
-    return () => {
-      window.clearTimeout(themeTimerRef.current);
-    };
   }, [resolvedTheme]);
 
   useEffect(() => {

@@ -204,3 +204,22 @@ export function getMaskedUserInfo(isAuthenticated, user, fallbackLabel = "", gue
     avatarUser: user || (label ? { displayName: label, email: fallbackLabel || label } : null)
   };
 }
+
+/** Return the movie's creation timestamp in milliseconds for deterministic date-added sorting. */
+export function getCreatedAtMs(movie) {
+  const raw = movie?.createdAt;
+  if (!raw) return 0;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
+  if (typeof raw === "string") {
+    const parsed = Date.parse(raw);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  if (typeof raw?.toMillis === "function") return raw.toMillis();
+  if (typeof raw?.seconds === "number") {
+    return raw.seconds * 1000 + Math.floor((raw.nanoseconds || 0) / 1e6);
+  }
+  if (typeof raw?._seconds === "number") {
+    return raw._seconds * 1000 + Math.floor((raw._nanoseconds || 0) / 1e6);
+  }
+  return 0;
+}

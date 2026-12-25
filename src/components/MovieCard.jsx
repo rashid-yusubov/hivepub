@@ -62,19 +62,7 @@ export function MovieCard({ movie, viewMode = "list" }) {
   }
 
   return (
-    <article
-      className="movie-card"
-      tabIndex={0}
-      role="button"
-      aria-label={`Подробнее о фильме «${movie.title}»`}
-      onClick={() => openMoviePage(movie.id)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openMoviePage(movie.id);
-        }
-      }}
-    >
+    <article className="movie-card">
       <PosterSlot
         poster={movie.poster}
         tmdbSettings={tmdbSettings}
@@ -86,7 +74,16 @@ export function MovieCard({ movie, viewMode = "list" }) {
       <div className="movie-main">
         <div className="movie-copy">
           <div className="movie-title-row">
-            <h3>{movie.title}</h3>
+            <h2>
+              <button
+                type="button"
+                className="movie-card-trigger"
+                aria-label={`Подробнее о фильме «${movie.title}»`}
+                onClick={() => openMoviePage(movie.id)}
+              >
+                {movie.title}
+              </button>
+            </h2>
             {movie.year ? <span className="movie-year">{movie.year}</span> : null}
           </div>
           <p className="movie-meta">
