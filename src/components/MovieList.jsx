@@ -1,5 +1,16 @@
-import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, LayoutGrid, LayoutList, Plus, SlidersHorizontal } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  LayoutGrid,
+  LayoutList,
+  Plus,
+  SlidersHorizontal,
+  X
+} from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { compareValues, getAverageRating, getCreatedAtMs, getUserLabel } from "../lib/utils";
 import { MovieCard } from "./MovieCard";
@@ -30,8 +41,10 @@ export function MovieList() {
     activeTab,
     setActiveTab,
     searchQuery,
+    setSearchQuery,
     filterState,
     updateFilterState,
+    resetFilters,
     currentPage,
     setCurrentPage,
     pageSize,
@@ -41,6 +54,7 @@ export function MovieList() {
 
   const boardRef = useRef(null);
   const [proposerFilter, setProposerFilter] = useState("all");
+  const [statusMessage, setStatusMessage] = useState("");
   const [viewMode, setViewMode] = useState(() => {
     try {
       return localStorage.getItem(CATALOG_VIEW_KEY) === "grid" ? "grid" : "list";
@@ -62,6 +76,16 @@ export function MovieList() {
   const effectiveSortBy = isPlannedTab && (filterState.sortBy === "watched" || filterState.sortBy === "rating")
     ? "added"
     : filterState.sortBy;
+
+  const watchedCount = useMemo(
+    () => movies.filter((m) => m.status !== "planned").length,
+    [movies]
+  );
+  const plannedCount = useMemo(
+    () => movies.filter((m) => m.status === "planned").length,
+    [movies]
+  );
+  const tabTotalCount = isPlannedTab ? plannedCount : watchedCount;
 
   const filteredMovies = useMemo(() => {
     const tabMovies = movies.filter((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"));
@@ -124,7 +148,8 @@ export function MovieList() {
 
   const totalPages = Math.max(1, Math.ceil(filteredMovies.length / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
-  const pagedMovies = filteredMovies.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const startIndex = (safePage - 1) * pageSize;
+  const pagedMovies = filteredMovies.slice(startIndex, startIndex + pageSize);
 
   const activeFilterCount = (filterState.yearFrom || filterState.yearTo ? 1 : 0)
     + filterState.genres.length
@@ -140,108 +165,205 @@ export function MovieList() {
     title: "по названию"
   };
 
-  let summary = `Сортировка: ${sortLabels[effectiveSortBy]}, ${filterState.sortDirection === "asc" ? "по возрастанию" : "по убыванию"}`;
-  if (filterState.yearFrom || filterState.yearTo) {
-    summary += ` • Годы: ${filterState.yearFrom || "−"}–${filterState.yearTo || "−"}`;
-  }
-  if (filterState.genres.length) summary += ` • Жанры: ${filterState.genres.join(", ")}`;
-  if (filterState.excludedGenres.length) summary += ` • Исключить: ${filterState.excludedGenres.join(", ")}`;
-  if (filterState.strictGenreMatch && filterState.genres.length) summary += " • Строгое совпадение";
-  summary += ` • Фильмов: ${filteredMovies.length}`;
+  useEffect(() => {
+    const dirLabel = filterState.sortDirection === "asc" ? "по возрастанию" : "по убыванию";
+    setStatusMessage(`Фильмов: ${filteredMovies.length}, сортировка ${sortLabels[effectiveSortBy]}, ${dirLabel}`);
+  }, [filteredMovies.length, effectiveSortBy, filterState.sortDirection]);
+
+  const activeChips = useMemo(() => {
+    const chips = [];
+    const trimmedSearch = searchQuery.trim();
+    if (trimmedSearch) {
+      chips.push({
+        id: "search",
+        label: `Поиск: «${trimmedSearch}»`,
+        onRemove: () => setSearchQuery("")
+      });
+    }
+    if (filterState.yearFrom || filterState.yearTo) {
+      chips.push({
+        id: "years",
+        label: `Годы: ${filterState.yearFrom || "…"}–${filterState.yearTo || "…"}`,
+        onRemove: () => updateFilterState({ yearFrom: "", yearTo: "" })
+      });
+    }
+    for (const genre of filterState.genres) {
+      chips.push({
+        id: `genre-${genre}`,
+        label: genre,
+        onRemove: () => updateFilterState((prev) => ({
+          ...prev,
+          genres: prev.genres.filter((g) => g !== genre)
+        }))
+      });
+    }
+    for (const genre of filterState.excludedGenres) {
+      chips.push({
+        id: `exclude-${genre}`,
+        label: `Без: ${genre}`,
+        onRemove: () => updateFilterState((prev) => ({
+          ...prev,
+          excludedGenres: prev.excludedGenres.filter((g) => g !== genre)
+        }))
+      });
+    }
+    if (filterState.strictGenreMatch && filterState.genres.length > 1) {
+      chips.push({
+        id: "strict",
+        label: "Все жанры сразу",
+        onRemove: () => updateFilterState({ strictGenreMatch: false })
+      });
+    }
+    if (isPlannedTab && currentUser && proposerFilter !== "all") {
+      const proposerUser = users.find((u) => u.id === proposerFilter);
+      chips.push({
+        id: "proposer",
+        label: `От: ${proposerUser ? getUserLabel(proposerUser) : proposerFilter}`,
+        onRemove: () => {
+          setProposerFilter("all");
+          setCurrentPage(1);
+        }
+      });
+    }
+    return chips;
+  }, [
+    searchQuery,
+    setSearchQuery,
+    filterState,
+    updateFilterState,
+    isPlannedTab,
+    currentUser,
+    proposerFilter,
+    users,
+    setCurrentPage
+  ]);
+
+  const handleResetAll = () => {
+    resetFilters();
+    setProposerFilter("all");
+    if (searchQuery.trim()) setSearchQuery("");
+  };
 
   const goToPage = (page) => {
     setCurrentPage(page);
     boardRef.current?.closest(".board")?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const rangeStart = filteredMovies.length ? startIndex + 1 : 0;
+  const rangeEnd = Math.min(startIndex + pageSize, filteredMovies.length);
+  const sortDirectionLabel = filterState.sortDirection === "asc"
+    ? "Порядок сортировки: по возрастанию"
+    : "Порядок сортировки: по убыванию";
+
   return (
     <main className="board">
-      <section ref={boardRef} id="collection-panel" className="panel collection-panel" aria-labelledby="collection-title">
-        <div className="panel-heading">
-          <div className="panel-heading-main">
-            <h1 id="collection-title" className="panel-title">
-              {isPlannedTab ? "К просмотру" : "Просмотренные фильмы"}
-            </h1>
-            <div className="mobile-library-tabs" role="tablist" aria-label="Раздел библиотеки">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isPlannedTab}
-                className={`mobile-library-tab${!isPlannedTab ? " is-active" : ""}`}
-                onClick={() => setActiveTab("watched")}
-              >
-                Просмотренные
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isPlannedTab}
-                className={`mobile-library-tab${isPlannedTab ? " is-active" : ""}`}
-                onClick={() => setActiveTab("planned")}
-              >
-                К просмотру
-              </button>
+      <section ref={boardRef} id="collection-panel" className="panel collection-panel library-panel" aria-labelledby="collection-title">
+        <header className="library-header">
+          <div className="library-header-top">
+            <div className="library-title-group">
+              <h1 id="collection-title" className="library-title">
+                {isPlannedTab ? "К просмотру" : "Просмотренные"}
+              </h1>
+              <span className="library-count" aria-label={`Всего фильмов: ${filteredMovies.length}`}>
+                {filteredMovies.length}
+              </span>
             </div>
-          </div>
-          {currentUser && isPlannedTab ? (
-            <div className="panel-actions">
+
+            {currentUser && isPlannedTab ? (
               <button
-                id="open-add-movie"
-                className="button button-primary"
                 type="button"
+                className="library-add-btn library-add-btn-mobile"
+                aria-label="Предложить фильм"
                 onClick={() => setCommandSearchOpen(true)}
               >
-                <span className="button-content">
-                  <Plus size={16} className="button-icon" aria-hidden="true" />
-                  <span>Предложить фильм</span>
-                </span>
+                <Plus size={20} aria-hidden="true" />
               </button>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+          </div>
 
-        <div className="toolbar">
-          <div className="filter-group">
+          <div className="library-tabs" role="tablist" aria-label="Раздел библиотеки">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isPlannedTab}
+              className="library-tab"
+              onClick={() => setActiveTab("watched")}
+            >
+              <span>Просмотренные</span>
+              <span className="library-tab-count">{watchedCount}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isPlannedTab}
+              className="library-tab"
+              onClick={() => setActiveTab("planned")}
+            >
+              <span>К просмотру</span>
+              <span className="library-tab-count">{plannedCount}</span>
+            </button>
+          </div>
+
+          {currentUser && isPlannedTab ? (
+            <button
+              id="open-add-movie"
+              className="library-add-btn library-add-btn-desktop"
+              type="button"
+              onClick={() => setCommandSearchOpen(true)}
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>Предложить фильм</span>
+            </button>
+          ) : null}
+        </header>
+
+        <div className="library-toolbar" role="region" aria-label="Фильтры и сортировка">
+          <div className="library-toolbar-controls">
             <button
               id="open-filter"
-              className="button button-secondary"
+              className={`library-control-btn${activeFilterCount > 0 ? " is-active" : ""}`}
               type="button"
+              aria-label={activeFilterCount > 0 ? `Фильтр, активно: ${activeFilterCount}` : "Фильтр"}
               onClick={() => setFilterOpen(true)}
             >
-              <span className="button-content">
-                <SlidersHorizontal size={15} className="button-icon" aria-hidden="true" />
-                <span>Фильтр</span>
-                {activeFilterCount > 0 ? <span className="filter-badge">{activeFilterCount}</span> : null}
-              </span>
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span className="library-control-btn-label">Фильтр</span>
+              {activeFilterCount > 0 ? (
+                <span className="library-filter-count">{activeFilterCount}</span>
+              ) : null}
             </button>
+
             <select
               id="sort-select"
+              className="library-select"
               aria-label="Сортировать"
               value={effectiveSortBy}
               onChange={(e) => updateFilterState({ sortBy: e.target.value })}
             >
               {isPlannedTab ? (
                 <>
-                  <option value="added">По дате добавления</option>
-                  <option value="released">По году выхода</option>
-                  <option value="runtime">По длительности</option>
+                  <option value="added">По добавлению</option>
+                  <option value="released">По году</option>
+                  <option value="runtime">По времени</option>
                   <option value="title">По названию</option>
                 </>
               ) : (
                 <>
-                  <option value="released">По дате выхода</option>
-                  <option value="watched">По дате просмотра</option>
+                  <option value="released">По году</option>
+                  <option value="watched">По просмотру</option>
                   <option value="rating">По рейтингу</option>
                   <option value="title">По названию</option>
                 </>
               )}
             </select>
+
             <button
               id="sort-direction"
-              className="sort-toggle"
+              className="library-sort-dir"
               type="button"
-              aria-label="Порядок сортировки"
+              aria-label={sortDirectionLabel}
               aria-pressed={filterState.sortDirection === "asc"}
+              title={sortDirectionLabel}
               onClick={() =>
                 updateFilterState((prev) => ({
                   ...prev,
@@ -249,34 +371,28 @@ export function MovieList() {
                 }))
               }
             >
-              <span className="sort-toggle-track">
-                {filterState.sortDirection === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-              </span>
+              {filterState.sortDirection === "asc"
+                ? <ArrowUp size={16} aria-hidden="true" />
+                : <ArrowDown size={16} aria-hidden="true" />}
             </button>
-            {isPlannedTab && currentUser ? (
-              <select
-                className="profile-filter-select catalog-proposer-select"
-                aria-label="Фильтр по участнику"
-                value={proposerFilter}
-                onChange={(e) => {
-                  setProposerFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="all">Все участники</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {getUserLabel(u)}
-                  </option>
-                ))}
-              </select>
-            ) : null}
           </div>
 
-          <div className="catalog-view-switch" role="group" aria-label="Вид списка">
+          <button
+            type="button"
+            className="library-view-toggle-mobile"
+            aria-label={viewMode === "list" ? "Переключить на сетку" : "Переключить на список"}
+            title={viewMode === "list" ? "Сетка" : "Список"}
+            onClick={() => handleViewModeChange(viewMode === "list" ? "grid" : "list")}
+          >
+            {viewMode === "list"
+              ? <LayoutGrid size={17} aria-hidden="true" />
+              : <LayoutList size={17} aria-hidden="true" />}
+          </button>
+
+          <div className="library-view-switch" role="group" aria-label="Вид списка">
             <button
               type="button"
-              className={`catalog-view-btn${viewMode === "list" ? " is-active" : ""}`}
+              className="library-view-btn"
               aria-label="Список"
               aria-pressed={viewMode === "list"}
               title="Список"
@@ -287,7 +403,7 @@ export function MovieList() {
             </button>
             <button
               type="button"
-              className={`catalog-view-btn${viewMode === "grid" ? " is-active" : ""}`}
+              className="library-view-btn"
               aria-label="Сетка"
               aria-pressed={viewMode === "grid"}
               title="Сетка"
@@ -297,25 +413,82 @@ export function MovieList() {
               <span>Сетка</span>
             </button>
           </div>
+
+          {isPlannedTab && currentUser ? (
+            <select
+              className="library-select library-proposer-select"
+              aria-label="Фильтр по участнику"
+              value={proposerFilter}
+              onChange={(e) => {
+                setProposerFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="all">Все участники</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {getUserLabel(u)}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
 
-        <div id="filter-summary" className="filter-summary">{summary}</div>
+        {activeChips.length > 0 ? (
+          <div className="library-chips" role="list" aria-label="Активные фильтры">
+            {activeChips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                className="library-chip"
+                role="listitem"
+                aria-label={`Убрать фильтр: ${chip.label}`}
+                onClick={chip.onRemove}
+              >
+                <span>{chip.label}</span>
+                <span className="library-chip-close" aria-hidden="true">
+                  <X size={13} />
+                </span>
+              </button>
+            ))}
+            {activeChips.length > 1 ? (
+              <button type="button" className="library-chip-reset" onClick={handleResetAll}>
+                Сбросить все
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
-        <div id="movie-list" className={viewMode === "grid" ? "movie-grid" : "movie-list"} aria-live="polite">
+        <p role="status" className="visually-hidden">{statusMessage}</p>
+
+        <div id="movie-list" className={viewMode === "grid" ? "library-grid" : "library-list"}>
           {!pagedMovies.length ? (
-            <div className="empty-state">
-              <h3>
-                {movies.some((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"))
+            <div className="library-empty">
+              <div className="library-empty-icon" aria-hidden="true">
+                <Film size={24} />
+              </div>
+              <h2>
+                {tabTotalCount > 0
                   ? "Ничего не найдено"
-                  : (isPlannedTab ? "Список к просмотру пока пуст" : "Пока нет фильмов")}
-              </h3>
+                  : (isPlannedTab ? "Список к просмотру пока пуст" : "Пока нет просмотренных фильмов")}
+              </h2>
               <p>
-                {movies.some((m) => (isPlannedTab ? m.status === "planned" : m.status !== "planned"))
-                  ? "Попробуйте изменить запрос."
+                {tabTotalCount > 0
+                  ? "Попробуйте ослабить фильтры или изменить поисковый запрос."
                   : (isPlannedTab
-                    ? "Авторизованный пользователь может предложить первый фильм на вечер."
-                    : "Авторизованный пользователь может добавить первый фильм.")}
+                    ? "Предложите первый фильм, который хотите посмотреть вместе."
+                    : "Отметьте первый просмотренный фильм в списке.")}
               </p>
+              {tabTotalCount > 0 && activeChips.length > 0 ? (
+                <button type="button" className="library-control-btn" onClick={handleResetAll}>
+                  Сбросить фильтры
+                </button>
+              ) : currentUser && isPlannedTab ? (
+                <button type="button" className="library-add-btn" onClick={() => setCommandSearchOpen(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Предложить фильм</span>
+                </button>
+              ) : null}
             </div>
           ) : (
             pagedMovies.map((movie) => <MovieCard key={movie.id} movie={movie} viewMode={viewMode} />)
@@ -323,16 +496,20 @@ export function MovieList() {
         </div>
 
         {totalPages > 1 ? (
-          <nav id="movie-pagination" className="pagination" aria-label="Страницы каталога">
-            <button
-              type="button"
-              className="pagination-button pagination-nav"
-              disabled={safePage <= 1}
-              onClick={() => goToPage(safePage - 1)}
-            >
-              ← Назад
-            </button>
-            <div className="pagination-pages">
+          <nav id="movie-pagination" className="library-pagination" aria-label="Страницы каталога">
+            <span className="library-pagination-info">
+              {rangeStart}–{rangeEnd} из {filteredMovies.length}
+            </span>
+            <div className="library-pagination-controls">
+              <button
+                type="button"
+                className="library-page-btn"
+                aria-label="Предыдущая страница"
+                disabled={safePage <= 1}
+                onClick={() => goToPage(safePage - 1)}
+              >
+                <ChevronLeft size={16} aria-hidden="true" />
+              </button>
               {getPaginationItems(safePage, totalPages).map((item) =>
                 typeof item !== "number" ? (
                   <span key={item} className="pagination-ellipsis" aria-hidden="true">…</span>
@@ -340,7 +517,8 @@ export function MovieList() {
                   <button
                     key={item}
                     type="button"
-                    className={`pagination-button${item === safePage ? " is-active" : ""}`}
+                    className="library-page-btn"
+                    aria-label={`Страница ${item}`}
                     aria-current={item === safePage ? "page" : undefined}
                     onClick={() => goToPage(item)}
                   >
@@ -348,15 +526,16 @@ export function MovieList() {
                   </button>
                 )
               )}
+              <button
+                type="button"
+                className="library-page-btn"
+                aria-label="Следующая страница"
+                disabled={safePage >= totalPages}
+                onClick={() => goToPage(safePage + 1)}
+              >
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              className="pagination-button pagination-nav"
-              disabled={safePage >= totalPages}
-              onClick={() => goToPage(safePage + 1)}
-            >
-              Вперёд →
-            </button>
           </nav>
         ) : null}
       </section>

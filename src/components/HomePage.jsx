@@ -76,7 +76,11 @@ export function HomePage() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [extrasByMovieId, setExtrasByMovieId] = useState({});
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [mobileTrailerMovie, setMobileTrailerMovie] = useState(null);
   const recentStripRef = useRef(null);
+  const mobileCarouselRef = useRef(null);
+  const touchStartRef = useRef({ x: 0, y: 0 });
+  const [mobileActiveIdx, setMobileActiveIdx] = useState(0);
 
   const safeIndex = plannedMovies.length ? ((slideIndex % plannedMovies.length) + plannedMovies.length) % plannedMovies.length : 0;
   const activeMovie = plannedMovies[safeIndex] || null;
@@ -86,34 +90,41 @@ export function HomePage() {
   }, [activeMovie?.id]);
 
   useEffect(() => {
-    if (!activeMovie || !tmdbSettings?.tmdbToken || extrasByMovieId[activeMovie.id]) return undefined;
+    if (!tmdbSettings?.tmdbToken || !plannedMovies.length) return undefined;
 
     let cancelled = false;
     const onProxy = (usedProxy) => setTmdbSettings((prev) => ({ ...prev, tmdbLastProxyUsed: usedProxy }));
+    const targets = [activeMovie, ...plannedMovies.slice(0, 4)].filter(
+      (item, idx, arr) => item && arr.findIndex((x) => x?.id === item.id) === idx && !extrasByMovieId[item.id]
+    );
+    if (!targets.length) return undefined;
 
     (async () => {
-      try {
-        let targetTmdbId = activeMovie.tmdbId;
-        if (!targetTmdbId && activeMovie.title) {
-          const results = await searchTmdbMovies(activeMovie.title, tmdbSettings, onProxy);
-          if (cancelled || !results.length) return;
-          const exactYear = activeMovie.year ? results.find((r) => r.year === String(activeMovie.year)) : null;
-          targetTmdbId = String((exactYear || results[0]).id || "");
+      for (const item of targets) {
+        if (cancelled) break;
+        try {
+          let targetTmdbId = item.tmdbId;
+          if (!targetTmdbId && item.title) {
+            const results = await searchTmdbMovies(item.title, tmdbSettings, onProxy);
+            if (cancelled || !results.length) continue;
+            const exactYear = item.year ? results.find((r) => r.year === String(item.year)) : null;
+            targetTmdbId = String((exactYear || results[0]).id || "");
+          }
+          if (!targetTmdbId || cancelled) continue;
+          const data = await fetchTmdbMoviePageExtras(targetTmdbId, tmdbSettings, onProxy);
+          if (!cancelled && data) {
+            setExtrasByMovieId((prev) => ({ ...prev, [item.id]: data }));
+          }
+        } catch {
+          // Ignore non-critical TMDB extras errors
         }
-        if (!targetTmdbId || cancelled) return;
-        const data = await fetchTmdbMoviePageExtras(targetTmdbId, tmdbSettings, onProxy);
-        if (!cancelled && data) {
-          setExtrasByMovieId((prev) => ({ ...prev, [activeMovie.id]: data }));
-        }
-      } catch {
-        // Ignore non-critical TMDB extras errors
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [activeMovie?.id, activeMovie?.tmdbId, activeMovie?.title, activeMovie?.year, tmdbSettings?.tmdbToken, tmdbSettings?.tmdbLanguage, extrasByMovieId, setTmdbSettings]);
+  }, [activeMovie?.id, plannedMovies, tmdbSettings?.tmdbToken, tmdbSettings?.tmdbLanguage, extrasByMovieId, setTmdbSettings]);
 
   const goPrev = () => {
     if (plannedMovies.length <= 1) return;
@@ -125,6 +136,35 @@ export function HomePage() {
     setSlideIndex((prev) => (prev + 1) % plannedMovies.length);
   };
 
+  const handleSliderKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goPrev();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goNext();
+    }
+  };
+
+  const handleTouchStart = (e) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e) => {
+    if (plannedMovies.length <= 1) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartRef.current.x;
+    const dy = touch.clientY - touchStartRef.current.y;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+  };
+
   const scrollRecent = (direction) => {
     if (!recentStripRef.current) return;
     const amount = Math.max(320, recentStripRef.current.clientWidth * 0.75);
@@ -132,6 +172,22 @@ export function HomePage() {
       left: direction * amount,
       behavior: "smooth"
     });
+  };
+
+  const handleMobileScroll = () => {
+    const el = mobileCarouselRef.current;
+    if (!el || !el.clientWidth) return;
+    const nextIdx = Math.round(el.scrollLeft / el.clientWidth);
+    if (nextIdx !== mobileActiveIdx) {
+      setMobileActiveIdx(Math.max(0, Math.min(plannedMovies.length - 1, nextIdx)));
+    }
+  };
+
+  const scrollMobileTo = (idx) => {
+    const el = mobileCarouselRef.current;
+    if (!el) return;
+    el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+    setMobileActiveIdx(idx);
   };
 
   const activeExtras = activeMovie ? extrasByMovieId[activeMovie.id] || null : null;
@@ -166,12 +222,120 @@ export function HomePage() {
               </button>
             </div>
           ) : (
+            <>
+            <div className="home-mobile-carousel-wrap">
+              <div className="home-mobile-top-tag">
+                <span>К просмотру</span>
+                {plannedMovies.length > 1 ? (
+                  <span className="home-slider-counter">
+                    {mobileActiveIdx + 1} / {plannedMovies.length}
+                  </span>
+                ) : null}
+              </div>
+
+              <div
+                ref={mobileCarouselRef}
+                className="home-mobile-carousel"
+                role="region"
+                aria-roledescription="carousel"
+                aria-label="Фильмы к просмотру"
+                onScroll={handleMobileScroll}
+              >
+                {plannedMovies.map((item, idx) => {
+                  const itemExtras = extrasByMovieId[item.id] || null;
+                  const itemBg = itemExtras?.backdrop || item.poster || "";
+                  const itemGenre = (item.genre || "")
+                    .split(",")
+                    .map((g) => g.trim())
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join(", ");
+                  const itemMeta = [item.year, itemGenre, formatRuntime(item.runtime)].filter(Boolean).join(" • ");
+
+                  return (
+                    <article key={item.id} className="home-mobile-slide">
+                      {itemBg ? (
+                        <div
+                          className="home-mobile-slide-bg"
+                          style={{ backgroundImage: `url("${itemBg.replace(/"/g, '\\"')}")` }}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <div className="home-mobile-slide-scrim" aria-hidden="true" />
+                      <div className="home-mobile-slide-content">
+                        <PosterSlot
+                          poster={item.poster}
+                          tmdbSettings={tmdbSettings}
+                          alt={`Постер: ${item.title}`}
+                          className="home-mobile-slide-poster"
+                          iconSize={32}
+                          loading="eager"
+                          onClick={() => openMoviePage(item.id)}
+                        />
+                        <h1 className="home-mobile-slide-title">
+                          <button
+                            type="button"
+                            className="home-mobile-slide-trigger"
+                            onClick={() => openMoviePage(item.id)}
+                          >
+                            {item.title}
+                          </button>
+                        </h1>
+                        {itemMeta ? <p className="home-mobile-slide-meta">{itemMeta}</p> : null}
+                        <div className="home-mobile-slide-actions">
+                          <button
+                            type="button"
+                            className="home-mobile-slide-cta"
+                            onClick={() => openMoviePage(item.id)}
+                          >
+                            <span>Подробнее</span>
+                            <ArrowRight size={15} aria-hidden="true" />
+                          </button>
+                          {itemExtras?.trailer ? (
+                            <button
+                              type="button"
+                              className="home-mobile-slide-trailer-pill"
+                              onClick={() => {
+                                setMobileTrailerMovie({ title: item.title, trailer: itemExtras.trailer });
+                              }}
+                            >
+                              <Play size={14} fill="currentColor" aria-hidden="true" />
+                              <span>Трейлер</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {plannedMovies.length > 1 ? (
+                <div className="home-mobile-dots" role="tablist" aria-label="Выбор фильма к просмотру">
+                  {plannedMovies.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === mobileActiveIdx}
+                      aria-label={item.title}
+                      className={`home-slider-dot${idx === mobileActiveIdx ? " is-active" : ""}`}
+                      onClick={() => scrollMobileTo(idx)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
             <div
               className="home-slider"
               tabIndex={0}
               role="region"
               aria-roledescription="carousel"
               aria-label="Рекомендуемые фильмы"
+              onKeyDown={handleSliderKeyDown}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
             >
               {activeExtras?.backdrop ? (
                 <div
@@ -188,7 +352,7 @@ export function HomePage() {
                 <span className="home-slider-tag">К просмотру</span>
                 {plannedMovies.length > 1 ? (
                   <span className="home-slider-counter">
-                    {safeIndex + 1} из {plannedMovies.length}
+                    {safeIndex + 1} / {plannedMovies.length}
                   </span>
                 ) : null}
               </div>
@@ -288,7 +452,7 @@ export function HomePage() {
                     ) : null}
                     {isAdmin ? (
                       <button
-                        className="movie-action-pill"
+                        className="movie-action-pill home-action-watched"
                         type="button"
                         onClick={() => void markMovieWatched(activeMovie.id)}
                       >
@@ -317,6 +481,7 @@ export function HomePage() {
                 </div>
               ) : null}
             </div>
+            </>
           )}
         </section>
 
@@ -375,10 +540,13 @@ export function HomePage() {
       </div>
 
       <TrailerDialog
-        open={trailerOpen}
-        trailer={activeExtras?.trailer}
-        title={activeMovie?.title || ""}
-        onClose={() => setTrailerOpen(false)}
+        open={trailerOpen || Boolean(mobileTrailerMovie)}
+        trailer={mobileTrailerMovie ? mobileTrailerMovie.trailer : activeExtras?.trailer}
+        title={mobileTrailerMovie ? mobileTrailerMovie.title : (activeMovie?.title || "")}
+        onClose={() => {
+          setTrailerOpen(false);
+          setMobileTrailerMovie(null);
+        }}
       />
     </main>
   );

@@ -21,26 +21,31 @@ export function MovieCard({ movie, viewMode = "list" }) {
   );
   const hasProposer = Boolean(movie.createdBy || movie.createdByLabel);
 
+  const genreList = (movie.genre || "")
+    .split(",")
+    .map((g) => g.trim())
+    .filter(Boolean);
+  const compactGenre = genreList.slice(0, 2).join(", ");
   const metaParts = [];
-  if (movie.genre) metaParts.push(movie.genre);
+  if (compactGenre) metaParts.push(compactGenre);
   const runtimeLabel = formatRuntime(movie.runtime);
   if (runtimeLabel) metaParts.push(runtimeLabel);
   if (!planned && movie.watchedOn) metaParts.push(formatDate(movie.watchedOn));
+  if (!planned && totalRatings > 0) metaParts.push(`${totalRatings} оц.`);
   const metaText = metaParts.join(" • ");
 
   if (viewMode === "grid") {
     return (
       <button
         type="button"
-        className="profile-movie-tile catalog-grid-card"
-        aria-label={`Подробнее о фильме «${movie.title}»`}
+        className="library-grid-card"
+        aria-label={`Подробнее о фильме «${movie.title}»${!planned && average > 0 ? `, рейтинг ${average.toFixed(1)}` : ""}`}
         onClick={() => openMoviePage(movie.id)}
       >
         <PosterSlot
           poster={movie.poster}
           tmdbSettings={tmdbSettings}
           alt={`Постер: ${movie.title}`}
-          className="profile-movie-poster"
         >
           {!planned && average > 0 ? (
             <span className={`profile-movie-badge ${getRatingToneClass(average)}`}>
@@ -49,12 +54,12 @@ export function MovieCard({ movie, viewMode = "list" }) {
             </span>
           ) : null}
         </PosterSlot>
-        <div className="profile-movie-meta">
+        <div className="library-grid-meta">
           <strong title={movie.title}>{movie.title}</strong>
           <span>
             {planned
               ? (hasProposer && proposerLabel ? `${movie.year ? `${movie.year} • ` : ""}${proposerLabel}` : (movie.year || movie.genre || "Фильм"))
-              : ([movie.year, movie.genre].filter(Boolean).join(" • ") || "Фильм")}
+              : ([movie.year, movie.genre?.split(",")[0]?.trim()].filter(Boolean).join(" • ") || "Фильм")}
           </span>
         </div>
       </button>
@@ -62,99 +67,101 @@ export function MovieCard({ movie, viewMode = "list" }) {
   }
 
   return (
-    <article className="movie-card">
+    <article className="library-list-card">
       <PosterSlot
         poster={movie.poster}
         tmdbSettings={tmdbSettings}
         alt={`Постер: ${movie.title}`}
         fallbackText={movie.genre || "Постер"}
-        loading="eager"
+        loading="lazy"
       />
 
-      <div className="movie-main">
-        <div className="movie-copy">
-          <div className="movie-title-row">
-            <h2>
-              <button
-                type="button"
-                className="movie-card-trigger"
-                aria-label={`Подробнее о фильме «${movie.title}»`}
-                onClick={() => openMoviePage(movie.id)}
-              >
-                {movie.title}
-              </button>
-            </h2>
-            {movie.year ? <span className="movie-year">{movie.year}</span> : null}
-          </div>
-          <p className="movie-meta">
-            {metaText || "Без жанра"}
-            {totalRatings ? ` • Оценок: ${totalRatings}` : ""}
-          </p>
-          {planned && hasProposer && proposerLabel ? (
-            <div className="movie-proposer">
-              <span className="movie-proposer-label">Предложил:</span>
-              {currentUser ? (
-                <UserHoverCard userId={movie.createdBy} user={proposerAvatarUser} fallbackLabel={proposerLabel}>
-                  <span className="user-inline movie-proposer-link">
-                    <UserAvatar user={proposerAvatarUser} size="xs" />
-                    <span>{proposerLabel}</span>
-                  </span>
-                </UserHoverCard>
-              ) : (
-                <span className="user-inline">
-                  <UserAvatar user={{ displayName: "Участник клуба" }} size="xs" />
-                  <span>Участник клуба</span>
-                </span>
-              )}
-            </div>
-          ) : null}
-          <p className="movie-description">{movie.notes || "Описание пока не добавлено."}</p>
+      <div className="library-list-body">
+        <div className="library-list-head">
+          <h2 className="library-list-title">
+            <button
+              type="button"
+              className="library-card-link"
+              aria-label={`Подробнее о фильме «${movie.title}»`}
+              onClick={() => openMoviePage(movie.id)}
+            >
+              {movie.title}
+            </button>
+          </h2>
+          {movie.year ? <span className="library-list-year">{movie.year}</span> : null}
         </div>
 
-        <div className="movie-side">
-          {planned ? (
-            isAdmin ? (
-              <button
-                className="button button-secondary rate-button"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void markMovieWatched(movie.id);
-                }}
-              >
-                <span className="button-content">
-                  <Check size={14} className="button-icon" aria-hidden="true" />
-                  <span>Просмотрено</span>
+        {metaText ? <p className="library-list-meta">{metaText}</p> : null}
+
+        {planned && hasProposer && proposerLabel ? (
+          <div className="library-list-proposer">
+            <span className="library-list-proposer-label">Предложил:</span>
+            {currentUser ? (
+              <UserHoverCard userId={movie.createdBy} user={proposerAvatarUser} fallbackLabel={proposerLabel}>
+                <span className="user-inline movie-proposer-link">
+                  <UserAvatar user={proposerAvatarUser} size="xs" />
+                  <span>{proposerLabel}</span>
                 </span>
-              </button>
+              </UserHoverCard>
             ) : (
-              <div className="planned-pill">{movie.year || "В планах"}</div>
-            )
+              <span className="user-inline">
+                <UserAvatar user={{ displayName: "Участник клуба" }} size="xs" />
+                <span>Участник клуба</span>
+              </span>
+            )}
+          </div>
+        ) : null}
+
+        {movie.notes ? <p className="library-list-desc">{movie.notes}</p> : null}
+      </div>
+
+      <div className="library-list-actions">
+        {planned ? (
+          isAdmin ? (
+            <button
+              type="button"
+              className="library-action-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                void markMovieWatched(movie.id);
+              }}
+            >
+              <Check size={14} aria-hidden="true" />
+              <span>Просмотрено</span>
+            </button>
           ) : (
-            <>
-              <div className={`score-pill ${getRatingToneClass(average)}`}>{average.toFixed(1)}</div>
-              <div className="rate-user-actions">
-                <button
-                  className="button button-secondary rate-button"
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!currentUser) {
-                      setAuthOpen(true);
-                    } else {
-                      setRatingMovieId(movie.id);
-                    }
-                  }}
-                >
-                  <span className="button-content">
-                    <Star size={14} className="button-icon" aria-hidden="true" />
-                    <span>{currentUserRating ? "Изменить" : "Оценить"}</span>
-                  </span>
-                </button>
+            <span className="library-planned-label">В планах</span>
+          )
+        ) : (
+          <>
+            {average > 0 ? (
+              <div
+                className={`library-score-box ${getRatingToneClass(average)}`}
+                aria-label={`Средняя оценка ${average.toFixed(1)} из 10${totalRatings ? `, оценок: ${totalRatings}` : ""}`}
+                title={totalRatings ? `Оценок: ${totalRatings}` : undefined}
+              >
+                <span className="library-score-value">{average.toFixed(1)}</span>
               </div>
-            </>
-          )}
-        </div>
+            ) : null}
+            <button
+              type="button"
+              className="library-action-btn"
+              aria-label={currentUserRating ? `Изменить вашу оценку (${Number(currentUserRating).toFixed(1)})` : "Оценить"}
+              title={currentUserRating ? `Ваша оценка: ${Number(currentUserRating).toFixed(1)}` : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!currentUser) {
+                  setAuthOpen(true);
+                } else {
+                  setRatingMovieId(movie.id);
+                }
+              }}
+            >
+              <Star size={14} fill={currentUserRating ? "currentColor" : "none"} aria-hidden="true" />
+              <span>{currentUserRating ? "Изменить" : "Оценить"}</span>
+            </button>
+          </>
+        )}
       </div>
     </article>
   );
